@@ -215,11 +215,12 @@ a.seat:hover > span {
 }
 
 .seat.is-taken { cursor: not-allowed; }
+/* Booked: greyed out with soft stripes, number still readable */
 .seat.is-taken > span,
 label.seat.is-taken:hover > span {
-    background: repeating-linear-gradient(135deg, #e9e4df 0 3px, #d9d2cb 3px 6px);
+    background: repeating-linear-gradient(135deg, #eeeae6 0 3px, #e3ddd8 3px 6px);
     border-color: #d3ccc5;
-    color: transparent;
+    color: #9b928c;
     box-shadow: none;
     transform: none;
 }
