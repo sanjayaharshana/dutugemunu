@@ -1,0 +1,31 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  #Loading PHP as if is public/ from /
+  RewriteRule ^$ public/index.php [L]
+  #Loading page as if is public/ from /
+  RewriteRule ^((?!public/).*)$ public/$1 [L,NC]
+
+  RewriteRule (^\.|/\.) - [F]
+
+  <Files .env>
+     order allow,deny
+     Deny from all
+  </Files>
+
+
+</IfModule>
+
+# BEGIN cPanel-generated php ini directives, do not edit
+# Manual editing of this file may result in unexpected behavior.
+# To make changes to this file, use the cPanel MultiPHP INI Editor (Home >> Software >> MultiPHP INI Editor)
+# For more information, read our documentation (https://go.cpanel.net/EA4ModifyINI)
+<IfModule php8_module>
+</IfModule>
+<IfModule lsapi_module>
+</IfModule>
+# END cPanel-generated php ini directives, do not edit
+#DisabledbyA2Migrations-AddType application/x-httpd-php .html
+RewriteCond %{HTTP_HOST} ^dutugemunu\.org$
+RewriteRule ^/?$ "https\:\/\/www\.dutugemunu\.org\/" [R=301,L]
+
