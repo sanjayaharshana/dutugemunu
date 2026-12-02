@@ -82,8 +82,8 @@
 
                 <div class="form__row">
                     <div class="field">
-                        <label for="admission_number">පාසලට ඇතුලත් වීමේ අංකය (School Admission Number)</label>
-                        <input type="text" id="admission_number" name="admission_number" value="{{ old('admission_number', $member->admission_number) }}" required>
+                        <label for="admission_number">පාසලට ඇතුලත් වීමේ අංකය (School Admission Number) <span class="hint" style="font-weight:400;color:var(--muted)">(optional)</span></label>
+                        <input type="text" id="admission_number" name="admission_number" value="{{ old('admission_number', $member->admission_number) }}">
                     </div>
                     <div class="field">
                         <label for="year_left">පාසලෙන් පිටව ගිය වර්ෂය (Year Left the School)</label>

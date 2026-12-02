@@ -81,10 +81,11 @@ class CommitteeController extends Controller
     protected function validated(Request $request): array
     {
         return $request->validate([
-            'group' => ['required', 'in:office_bearer,member'],
-            'role'  => ['nullable', 'string', 'max:120'],
-            'name'  => ['required', 'string', 'max:160'],
-            'photo' => ['nullable', 'image', 'max:6144'],
+            'group'         => ['required', 'in:office_bearer,member'],
+            'role'          => ['nullable', 'string', 'max:120'],
+            'name'          => ['required', 'string', 'max:160'],
+            'qualification' => ['nullable', 'string', 'max:190'],
+            'photo'         => ['nullable', 'image', 'max:6144'],
         ]);
     }
 }

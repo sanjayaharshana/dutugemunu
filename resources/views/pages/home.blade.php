@@ -66,6 +66,33 @@
     </a>
 </section>
 
+{{-- ============================================================ Featured ticketed event --}}
+@php($promoEvent = \App\Models\TicketEvent::featured()?->load('classes'))
+@if ($promoEvent?->isBookingOpen())
+    <section @class(['show-promo', 'show-promo--solo' => ! $promoEvent->poster]) aria-label="{{ $promoEvent->subtitle ?: $promoEvent->title }} tickets">
+        <div class="wrap show-promo__grid">
+            @if ($promoEvent->poster)
+                <a href="{{ route('tickets.show', $promoEvent) }}" tabindex="-1" aria-hidden="true">
+                    <img src="{{ asset($promoEvent->poster) }}" alt="" class="show-promo__poster" loading="lazy">
+                </a>
+            @endif
+            <div>
+                @if ($promoEvent->kind)<p class="show-hero__kicker">{{ $promoEvent->kind }}</p>@endif
+                <h2>{{ $promoEvent->title }}</h2>
+                <p>{{ $promoEvent->dateLabel() }} &nbsp;&middot;&nbsp; {{ $promoEvent->venue }}</p>
+                <div class="show-promo__prices">
+                    @foreach ($promoEvent->classes as $class)
+                        <span>{{ $class->displayName() }} &mdash; Rs. {{ number_format($class->price) }}</span>
+                    @endforeach
+                </div>
+            </div>
+            <div class="show-promo__cta">
+                <a href="{{ route('tickets.show', $promoEvent) }}" class="btn btn--gold"><span lang="si">ආසන වෙන්කරන්න</span> &middot; Book seats</a>
+            </div>
+        </div>
+    </section>
+@endif
+
 {{-- ============================================================ Welcome --}}
 <section class="section section--cream" id="welcome">
     <div class="wrap">

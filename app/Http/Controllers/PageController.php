@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FundTransaction;
+use App\Models\StudentIntakeResult;
+use App\Support\Money;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -23,6 +27,23 @@ class PageController extends Controller
     public function committee()
     {
         return view('pages.committee');
+    }
+
+    public function funds()
+    {
+        $latestDate = FundTransaction::latestDate();
+
+        return view('pages.funds', [
+            'total'        => Money::format(FundTransaction::totalBalance()),
+            'asOf'         => $latestDate ? Carbon::parse($latestDate)->format('j F Y') : null,
+            'breakdown'    => FundTransaction::breakdownByCategory(),
+            'growth'       => FundTransaction::growthSeries(),
+            'transactions' => FundTransaction::query()
+                ->orderByDesc('date')
+                ->orderByDesc('id')
+                ->take(25)
+                ->get(),
+        ]);
     }
 
     public function news()
@@ -52,6 +73,28 @@ class PageController extends Controller
     public function contact()
     {
         return view('pages.contact');
+    }
+
+    public function studentIntake(Request $request)
+    {
+        $years = StudentIntakeResult::years();
+        $year  = (int) $request->query('year', $years[0] ?? now()->year);
+
+        return view('pages.student-intake', [
+            'years'   => $years,
+            'year'    => $year,
+            'results' => StudentIntakeResult::forYear($year)->get(),
+        ]);
+    }
+
+    public function privacyPolicy()
+    {
+        return view('pages.privacy-policy');
+    }
+
+    public function refundPolicy()
+    {
+        return view('pages.refund-policy');
     }
 
     public function downloads()

@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\TicketBooking;
+use App\Models\TicketBookingSeat;
+use App\Models\TicketEvent;
+use App\Support\TicketBooker;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class TicketBookingController extends Controller
+{
+    /** The event's seat chart, also used to enter bookings taken over the phone or in person. */
+    public function create(TicketEvent $event): View
+    {
+        $taken = $event->heldSeats()
+            ->with('booking:id,reference,customer_name,status')
+            ->get()
+            ->mapWithKeys(fn (TicketBookingSeat $seat) => [$seat->seat_code => $seat->booking])
+            ->all();
+
+        return view('admin.ticket-bookings.create', [
+            'event' => $event->load('classes'),
+            'taken' => $taken,
+        ]);
+    }
+
+    public function store(Request $request, TicketEvent $event): RedirectResponse
+    {
+        $data = $request->validate([
+            'seats'             => ['required', 'array', 'min:1'],
+            'seats.*'           => ['required', 'string', 'distinct', Rule::in($event->seats()->keys()->all())],
+            'customer_name'     => ['required', 'string', 'max:160'],
+            'phone'             => ['nullable', 'string', 'max:20'],
+            'email'             => ['nullable', 'email', 'max:160'],
+            'status'            => ['required', Rule::in([TicketBooking::STATUS_PENDING, TicketBooking::STATUS_CONFIRMED])],
+            'payment_method'    => ['nullable', 'required_if:status,'.TicketBooking::STATUS_CONFIRMED, Rule::in(array_keys(TicketBooking::PAYMENT_METHODS))],
+            'payment_reference' => ['nullable', 'string', 'max:100'],
+            'notes'             => ['nullable', 'string', 'max:2000'],
+        ], [
+            'seats.required'             => 'Select at least one free seat on the chart.',
+            'payment_method.required_if' => 'Choose how this booking was paid.',
+        ]);
+
+        $isPaid = $data['status'] === TicketBooking::STATUS_CONFIRMED;
+
+        $booking = (new TicketBooker($event))->book($data['seats'], [
+            'customer_name'     => $data['customer_name'],
+            'phone'             => $data['phone'] ?? null,
+            'email'             => $data['email'] ?? null,
+            'status'            => $data['status'],
+            'source'            => 'admin',
+            'payment_method'    => $isPaid ? $data['payment_method'] : null,
+            'payment_reference' => $isPaid ? ($data['payment_reference'] ?? null) : null,
+            'paid_at'           => $isPaid ? now() : null,
+            'notes'             => $data['notes'] ?? null,
+        ]);
+
+        return redirect()->route('admin.ticket-bookings.show', $booking)
+            ->with('status', "Booking {$booking->reference} saved for {$booking->seat_count} ".Str::plural('seat', $booking->seat_count).'.');
+    }
+
+    public function show(TicketBooking $booking): View
+    {
+        return view('admin.ticket-bookings.show', [
+            'booking' => $booking,
+            'event'   => $booking->event()->with('classes')->firstOrFail(),
+        ]);
+    }
+
+    public function update(Request $request, TicketBooking $booking): RedirectResponse
+    {
+        $data = $request->validate([
+            'customer_name' => ['required', 'string', 'max:160'],
+            'phone'         => ['nullable', 'string', 'max:20'],
+            'email'         => ['nullable', 'email', 'max:160'],
+            'notes'         => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $booking->update($data);
+
+        return back()->with('status', 'Booking details updated.');
+    }
+
+    public function confirm(Request $request, TicketBooking $booking): RedirectResponse
+    {
+        if ($booking->isCancelled()) {
+            return back()->withErrors(['status' => 'A cancelled booking cannot be marked as paid — its seats have been released. Create a new booking instead.']);
+        }
+
+        $data = $request->validate([
+            'payment_method'    => ['required', Rule::in(array_keys(TicketBooking::PAYMENT_METHODS))],
+            'payment_reference' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $booking->markAsPaid($data['payment_method'], $data['payment_reference'] ?? null);
+
+        return back()->with('status', "Booking {$booking->reference} marked as paid.");
+    }
+
+    /** Put some seats back on sale and keep the rest of the booking. */
+    public function release(Request $request, TicketBooking $booking): RedirectResponse
+    {
+        if ($booking->isCancelled()) {
+            return back()->withErrors(['release_seats' => 'This booking is already cancelled — its seats are already released.']);
+        }
+
+        $data = $request->validate([
+            'release_seats' => ['required', 'string', 'max:5000'],
+        ], [
+            'release_seats.required' => 'Enter the seat codes to release, e.g. VIP-12, VIP-13.',
+        ]);
+
+        $codes = collect(preg_split('/[\s,;]+/', strtoupper($data['release_seats']), -1, PREG_SPLIT_NO_EMPTY))->unique()->values();
+        $notInBooking = $codes->diff($booking->seatCodes());
+
+        if ($notInBooking->isNotEmpty()) {
+            return back()->withInput()->withErrors([
+                'release_seats' => 'These seats are not part of this booking: '.$notInBooking->implode(', ').'.',
+            ]);
+        }
+
+        $released = $booking->releaseSeats($codes->all());
+
+        return back()->with('status', 'Released '.implode(', ', $released).' — '.($booking->isCancelled()
+            ? 'that was every seat, so the booking is now cancelled.'
+            : 'they are back on sale.'));
+    }
+
+    public function cancel(TicketBooking $booking): RedirectResponse
+    {
+        if (! $booking->isCancelled()) {
+            $booking->cancel();
+        }
+
+        return back()->with('status', "Booking {$booking->reference} cancelled — its {$booking->seat_count} ".Str::plural('seat', $booking->seat_count).' are back on sale.');
+    }
+}

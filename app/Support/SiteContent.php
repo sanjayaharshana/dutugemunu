@@ -107,13 +107,15 @@ class SiteContent
 
         $data['committee'] = array_merge($defaults['committee'] ?? [], [
             'office_bearers' => $bearers->map(fn (CommitteeMember $m) => [
-                'role'  => $m->role,
-                'name'  => $m->name,
-                'photo' => $m->photo,
+                'role'          => $m->role,
+                'name'          => $m->name,
+                'qualification' => $m->qualification,
+                'photo'         => $m->photo,
             ])->all(),
             'members' => $members->map(fn (CommitteeMember $m) => [
-                'name'  => $m->name,
-                'photo' => $m->photo,
+                'name'          => $m->name,
+                'qualification' => $m->qualification,
+                'photo'         => $m->photo,
             ])->all(),
         ]);
 

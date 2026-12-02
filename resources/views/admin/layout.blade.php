@@ -10,14 +10,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+    @stack('head')
 </head>
 <body>
 @php($unreadMessages = \App\Models\ContactMessage::whereNull('read_at')->count())
+@php($pendingTickets = \App\Models\TicketBooking::where('status', \App\Models\TicketBooking::STATUS_PENDING)->count())
 @php($nav = [
     ['admin.dashboard', 'Dashboard', ['admin.dashboard'], 0],
+    ['admin.ticket-events.index', 'Ticketed Events', ['admin.ticket-events.*', 'admin.ticket-bookings.*'], $pendingTickets],
     ['admin.committee.index', 'Committee', ['admin.committee.*'], 0],
     ['admin.members.index', 'Members', ['admin.members.*'], 0],
     ['admin.funds.index', 'Funds', ['admin.funds.*'], 0],
+    ['admin.olympiad.index', 'Olympiad Registrations', ['admin.olympiad.*'], 0],
+    ['admin.student-intake.index', 'New Student Intake', ['admin.student-intake.*'], 0],
     ['admin.messages.index', 'Messages', ['admin.messages.*'], $unreadMessages],
     ['admin.news.index', 'News', ['admin.news.*'], 0],
     ['admin.events.index', 'Events', ['admin.events.*'], 0],

@@ -24,6 +24,10 @@
                     <li><a href="{{ route('about') }}#history">Our History</a></li>
                     <li><a href="{{ route('committee') }}">The Committee</a></li>
                     <li><a href="{{ route('news') }}">News &amp; Events</a></li>
+                    <li><a href="{{ route('funds') }}">Funds</a></li>
+                    <li><a href="{{ route('tickets') }}">Event Tickets</a></li>
+                    <li><a href="{{ route('olympiad.create') }}">Olympiad Registration</a></li>
+                    <li><a href="{{ route('student-intake') }}">New Student Intake</a></li>
                     <li><a href="{{ route('contact') }}">Contact Us</a></li>
                     <li><a href="{{ route('downloads') }}">Downloads</a></li>
                 </ul>
@@ -61,6 +65,7 @@
 
         <div class="footer-note">
             <span>&copy; {{ config('association.oba_founded') }}&ndash;<span id="year">{{ date('Y') }}</span> {{ config('association.name') }}. All rights reserved.</span>
+            <span class="footer-legal"><a href="{{ route('privacy-policy') }}">Privacy Policy</a> · <a href="{{ route('refund-policy') }}">Refund &amp; Return Policy</a></span>
             <span>Built with care by the old students of Dutugemunu College, Buttala.</span>
         </div>
     </div>

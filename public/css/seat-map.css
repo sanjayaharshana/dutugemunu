@@ -1,0 +1,295 @@
+/* ==========================================================================
+   Seat map — shared by the public ticket page and the admin seat chart.
+   Hand-written, no build step. Seat colours follow the poster's ticket
+   tiers: gold (VIP), silver (back), bronze (balcony).
+   ========================================================================== */
+.seatmap {
+    /* js/seat-map.js shrinks --seat to fit the hall into the card; gaps scale with it */
+    --seat: 26px;
+    --seat-gap: calc(var(--seat) * 0.16);
+    --aisle: calc(var(--seat) * 0.75);
+
+    --sm-gold-bg: #f6e7bf;   --sm-gold-bd: #c19a4b;   --sm-gold-tx: #6b4c10;
+    --sm-silver-bg: #eceff2; --sm-silver-bd: #9ba4ae; --sm-silver-tx: #3c444d;
+    --sm-bronze-bg: #f4dfcd; --sm-bronze-bd: #c07a48; --sm-bronze-tx: #6a3713;
+    --sm-blue-bg: #dfeaf7;   --sm-blue-bd: #5f8fc7;   --sm-blue-tx: #1f3f66;
+    --sm-teal-bg: #d9f0ec;   --sm-teal-bd: #4aa597;   --sm-teal-tx: #17524a;
+    --sm-purple-bg: #ece2f6; --sm-purple-bd: #9070bd; --sm-purple-tx: #45276e;
+    --sm-selected: #6a1b2a;
+    --sm-pending: #e3a237;
+    --sm-confirmed: #2f7d4f;
+
+    background: #fff;
+    border: 1px solid rgba(28, 20, 16, 0.1);
+    border-radius: 10px;
+    min-width: 0;
+}
+
+/* Legend + zoom --------------------------------------------------------- */
+.seatmap__tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem 1rem;
+    flex-wrap: wrap;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid rgba(28, 20, 16, 0.08);
+}
+.seatmap__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: #514845;
+}
+.seatmap__key { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.seatmap__key b { color: #241f20; }
+
+.seat-dot {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid;
+    border-radius: 4px 4px 2px 2px;
+}
+.seat-dot--gold      { background: var(--sm-gold-bg);   border-color: var(--sm-gold-bd); }
+.seat-dot--silver    { background: var(--sm-silver-bg); border-color: var(--sm-silver-bd); }
+.seat-dot--bronze    { background: var(--sm-bronze-bg); border-color: var(--sm-bronze-bd); }
+.seat-dot--blue      { background: var(--sm-blue-bg);   border-color: var(--sm-blue-bd); }
+.seat-dot--teal      { background: var(--sm-teal-bg);   border-color: var(--sm-teal-bd); }
+.seat-dot--purple    { background: var(--sm-purple-bg); border-color: var(--sm-purple-bd); }
+.seat-dot--selected  { background: var(--sm-selected);  border-color: var(--sm-selected); }
+.seat-dot--blocked   { background: repeating-linear-gradient(45deg, #fff 0 3px, #e9b9b3 3px 5px); border-color: #c96b60; border-style: dashed; }
+.seat-dot--hidden    { background: transparent; border-color: #cfc8c1; border-style: dotted; }
+.seat-dot--pending   { background: var(--sm-pending);   border-color: #c98a22; }
+.seat-dot--confirmed { background: var(--sm-confirmed); border-color: #256b41; }
+.seat-dot--taken {
+    background: repeating-linear-gradient(135deg, #e4dfda 0 3px, #cfc8c1 3px 6px);
+    border-color: #cfc8c1;
+}
+
+.seatmap__zoom { display: flex; gap: 0.3rem; }
+.seatmap__zoom button {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #d7ccbc;
+    border-radius: 6px;
+    background: #fff;
+    color: #241f20;
+    font: inherit;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.seatmap__zoom button:hover { border-color: var(--sm-selected); color: var(--sm-selected); }
+
+/* Hall ------------------------------------------------------------------- */
+.seatmap__scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    padding: 1.4rem 0 1.6rem;
+}
+.seatmap__inner { width: max-content; margin: 0 auto; padding: 0 0.5rem; }
+
+.seatmap__stage {
+    width: 72%;
+    min-width: 240px;
+    margin: 0 auto 2rem;
+    padding: 0.5rem 1rem 0.95rem;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(180deg, #8b2233, #47101c);
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    box-shadow: 0 12px 24px -14px rgba(71, 16, 28, 0.8);
+}
+
+.seatmap__section + .seatmap__section {
+    margin-top: 1.6rem;
+    padding-top: 1.1rem;
+    border-top: 2px dashed rgba(28, 20, 16, 0.14);
+}
+.seatmap__section-name {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.8rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #514845;
+}
+.seatmap__section-name b {
+    padding: 0.1rem 0.6rem;
+    border: 1px solid;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+}
+.seatmap__section-name--gold b   { background: var(--sm-gold-bg);   border-color: var(--sm-gold-bd);   color: var(--sm-gold-tx); }
+.seatmap__section-name--silver b { background: var(--sm-silver-bg); border-color: var(--sm-silver-bd); color: var(--sm-silver-tx); }
+.seatmap__section-name--bronze b { background: var(--sm-bronze-bg); border-color: var(--sm-bronze-bd); color: var(--sm-bronze-tx); }
+.seatmap__section-name--blue b   { background: var(--sm-blue-bg);   border-color: var(--sm-blue-bd);   color: var(--sm-blue-tx); }
+.seatmap__section-name--teal b   { background: var(--sm-teal-bg);   border-color: var(--sm-teal-bd);   color: var(--sm-teal-tx); }
+.seatmap__section-name--purple b { background: var(--sm-purple-bg); border-color: var(--sm-purple-bd); color: var(--sm-purple-tx); }
+
+.seatmap__row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--aisle);
+    margin-bottom: var(--seat-gap);
+}
+.seatmap__label {
+    width: 1.4rem;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #857a75;
+}
+.seatmap__block { display: flex; gap: var(--seat-gap); }
+
+/* Seats ------------------------------------------------------------------ */
+.seat {
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--seat);
+    height: var(--seat);
+    margin: 0;
+    cursor: pointer;
+}
+.seat input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.seat > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border: 1.5px solid;
+    border-radius: 7px 7px 3px 3px;
+    font-size: calc(var(--seat) * 0.37);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.08);
+    user-select: none;
+    transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+.seat--gold > span   { background: var(--sm-gold-bg);   border-color: var(--sm-gold-bd);   color: var(--sm-gold-tx); }
+.seat--silver > span { background: var(--sm-silver-bg); border-color: var(--sm-silver-bd); color: var(--sm-silver-tx); }
+.seat--bronze > span { background: var(--sm-bronze-bg); border-color: var(--sm-bronze-bd); color: var(--sm-bronze-tx); }
+.seat--blue > span   { background: var(--sm-blue-bg);   border-color: var(--sm-blue-bd);   color: var(--sm-blue-tx); }
+.seat--teal > span   { background: var(--sm-teal-bg);   border-color: var(--sm-teal-bd);   color: var(--sm-teal-tx); }
+.seat--purple > span { background: var(--sm-purple-bg); border-color: var(--sm-purple-bd); color: var(--sm-purple-tx); }
+button.seat { padding: 0; border: 0; background: none; font: inherit; }
+
+label.seat:hover > span,
+button.seat:hover > span,
+a.seat:hover > span {
+    transform: translateY(-2px);
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.08), 0 5px 9px -4px rgba(0, 0, 0, 0.35);
+}
+.seat input:focus-visible + span { outline: 3px solid #c19a4b; outline-offset: 2px; }
+.seat input:checked + span {
+    background: var(--sm-selected);
+    border-color: var(--sm-selected);
+    color: #fff;
+    transform: translateY(-2px) scale(1.06);
+    box-shadow: 0 6px 12px -4px rgba(106, 27, 42, 0.65);
+}
+
+.seat.is-taken { cursor: not-allowed; }
+.seat.is-taken > span,
+label.seat.is-taken:hover > span {
+    background: repeating-linear-gradient(135deg, #e9e4df 0 3px, #d9d2cb 3px 6px);
+    border-color: #d3ccc5;
+    color: transparent;
+    box-shadow: none;
+    transform: none;
+}
+.seat.is-taken input { cursor: not-allowed; }
+
+/* Admin: taken seats link to their booking, coloured by payment status */
+a.seat.is-taken { cursor: pointer; }
+a.seat.is-pending > span,
+a.seat.is-pending:hover > span   { background: var(--sm-pending);   border-color: #c98a22; color: #fff; }
+a.seat.is-confirmed > span,
+a.seat.is-confirmed:hover > span { background: var(--sm-confirmed); border-color: #256b41; color: #fff; }
+
+.seat--blocked { cursor: not-allowed; }
+.seat--blocked > span { border: 1.5px dashed #d6cfc8; background: transparent; box-shadow: none; }
+.seat--gap { visibility: hidden; }
+
+/* Seat map editor (admin): not for sale / removed */
+button.seat.is-blocked > span {
+    background: repeating-linear-gradient(45deg, #fff 0 3px, #f3d3cf 3px 6px);
+    border-color: #c96b60;
+    border-style: dashed;
+    color: #a2463b;
+}
+button.seat.is-hidden > span {
+    background: transparent;
+    border-color: #d9d2cb;
+    border-style: dotted;
+    color: #cfc8c1;
+    box-shadow: none;
+}
+.seatmap__empty { margin: 1rem 0 0.5rem; text-align: center; color: #857a75; }
+
+/* Seat-code chips (selection summary, booking pages) --------------------- */
+.tk-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid;
+    border-radius: 5px;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+}
+button.tk-chip::after { content: "\00d7"; opacity: 0.55; }
+button.tk-chip:hover { border-color: #6a1b2a; color: #6a1b2a; }
+.tk-chip--static { cursor: default; }
+.tk-chip--gold   { background: #f6e7bf; border-color: #c19a4b; color: #6b4c10; }
+.tk-chip--silver { background: #eceff2; border-color: #9ba4ae; color: #3c444d; }
+.tk-chip--bronze { background: #f4dfcd; border-color: #c07a48; color: #6a3713; }
+.tk-chip--blue   { background: #dfeaf7; border-color: #5f8fc7; color: #1f3f66; }
+.tk-chip--teal   { background: #d9f0ec; border-color: #4aa597; color: #17524a; }
+.tk-chip--purple { background: #ece2f6; border-color: #9070bd; color: #45276e; }
+
+.seatmap__hint {
+    display: none;
+    margin: 0;
+    padding: 0 1rem 1rem;
+    text-align: center;
+    font-size: 0.8rem;
+    color: #857a75;
+}
+
+@media (max-width: 760px) {
+    .seatmap { --seat: 22px; }
+    .seatmap__hint { display: block; }
+    .seatmap__tools { padding: 0.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .seat > span { transition: none; }
+}

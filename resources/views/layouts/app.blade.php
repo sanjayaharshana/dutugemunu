@@ -20,6 +20,7 @@
 <body>
 <a href="#main" class="sr-only">Skip to content</a>
 
+@include('partials.show-banner')
 @include('partials.topbar')
 @include('partials.header')
 

@@ -34,7 +34,7 @@ class MemberJoinController extends Controller
             ],
             'workplace_address_phone' => ['nullable', 'string', 'max:500'],
             'occupation'              => ['nullable', 'string', 'max:160'],
-            'admission_number'        => ['required', 'string', 'max:60'],
+            'admission_number'        => ['nullable', 'string', 'max:60'],
             'year_left'               => ['required', 'digits:4', 'integer', 'between:1919,' . date('Y')],
             'password'                => ['required', 'string', 'min:8', 'confirmed'],
         ], [
@@ -49,7 +49,7 @@ class MemberJoinController extends Controller
             'nic'                     => $data['nic'],
             'workplace_address_phone' => $data['workplace_address_phone'] ?? null,
             'occupation'              => $data['occupation'] ?? null,
-            'admission_number'        => $data['admission_number'],
+            'admission_number'        => $data['admission_number'] ?? null,
             'year_left'               => $data['year_left'],
             'password'                => $data['password'],
         ]);

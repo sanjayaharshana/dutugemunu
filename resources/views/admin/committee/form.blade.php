@@ -28,6 +28,11 @@
                 @error('name')<div class="err">{{ $message }}</div>@enderror
             </div>
             <div class="field field--full">
+                <label for="qualification">Professional background <span class="hint">(e.g. “BSc (University of Ruhuna)”)</span></label>
+                <input type="text" name="qualification" id="qualification" value="{{ old('qualification', $member->qualification) }}">
+                @error('qualification')<div class="err">{{ $message }}</div>@enderror
+            </div>
+            <div class="field field--full">
                 <label for="photo">Photo <span class="hint">(square works best; JPG/PNG up to 6 MB. Leave blank to keep current.)</span></label>
                 <input type="file" name="photo" id="photo" accept="image/*">
                 @error('photo')<div class="err">{{ $message }}</div>@enderror

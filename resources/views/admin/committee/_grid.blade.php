@@ -8,6 +8,7 @@
                 <div class="people-card__b">
                     @if ($showRole)<div class="role">{{ $person->role ?: 'Office Bearer' }}</div>@endif
                     <div class="name">{{ $person->name }}</div>
+                    @if ($person->qualification)<div class="muted" style="font-size:.85rem">{{ $person->qualification }}</div>@endif
                     <div class="acts">
                         <a href="{{ route('admin.committee.edit', $person) }}" class="btn btn--ghost btn--sm">Edit</a>
                         <form method="POST" action="{{ route('admin.committee.destroy', $person) }}" class="inline-form"

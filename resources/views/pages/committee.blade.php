@@ -30,6 +30,9 @@
                     <div class="person__body">
                         <span class="person__role">{{ $person['role'] }}</span>
                         <div class="person__name">{{ $person['name'] }}</div>
+                        @if (!empty($person['qualification']))
+                            <div class="person__qualification">{{ $person['qualification'] }}</div>
+                        @endif
                         @if (!empty($person['batch']))
                             <div class="person__batch">Class of {{ $person['batch'] }}</div>
                         @endif
@@ -57,6 +60,9 @@
                     <div class="person__body">
                         <span class="person__role">Committee Member</span>
                         <div class="person__name">{{ $member['name'] }}</div>
+                        @if (!empty($member['qualification']))
+                            <div class="person__qualification">{{ $member['qualification'] }}</div>
+                        @endif
                     </div>
                 </div>
             @endforeach

@@ -3,6 +3,7 @@
     ['label' => 'About',           'route' => 'about'],
     ['label' => 'The Committee',   'route' => 'committee'],
     ['label' => 'News & Events',   'route' => 'news'],
+    ['label' => 'Funds',           'route' => 'funds'],
     ['label' => 'Contact',         'route' => 'contact'],
 ])
 <header class="site-header">

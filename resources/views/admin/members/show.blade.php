@@ -15,7 +15,7 @@
             <div class="field"><label>Current Occupation</label><p>{{ $member->occupation ?: '—' }}</p></div>
             <div class="field field--full"><label>Permanent Address</label><p>{{ $member->permanent_address }}</p></div>
             <div class="field field--full"><label>Workplace Address &amp; Phone</label><p>{{ $member->workplace_address_phone ?: '—' }}</p></div>
-            <div class="field"><label>School Admission Number</label><p>{{ $member->admission_number }}</p></div>
+            <div class="field"><label>School Admission Number</label><p>{{ $member->admission_number ?: '—' }}</p></div>
             <div class="field"><label>Year Left School</label><p>{{ $member->year_left }}</p></div>
         </div>
 

@@ -4,7 +4,9 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\Member;
 use App\Http\Controllers\MemberJoinController;
+use App\Http\Controllers\OlympiadRegistrationController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\TicketBookingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,14 +17,28 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/committee', [PageController::class, 'committee'])->name('committee');
+Route::get('/funds', [PageController::class, 'funds'])->name('funds');
 Route::get('/news', [PageController::class, 'news'])->name('news');
 Route::get('/news/{slug}', [PageController::class, 'newsShow'])->name('news.show');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::post('/contact', [ContactMessageController::class, 'store'])->name('contact.store');
 Route::get('/downloads', [PageController::class, 'downloads'])->name('downloads');
+Route::get('/new-student-intake', [PageController::class, 'studentIntake'])->name('student-intake');
+Route::get('/privacy-policy', [PageController::class, 'privacyPolicy'])->name('privacy-policy');
+Route::get('/refund-policy', [PageController::class, 'refundPolicy'])->name('refund-policy');
 
 Route::get('/join', [MemberJoinController::class, 'create'])->name('join');
 Route::post('/join', [MemberJoinController::class, 'store'])->name('join.store');
+
+Route::get('/olympiad-registration', [OlympiadRegistrationController::class, 'create'])->name('olympiad.create');
+Route::post('/olympiad-registration', [OlympiadRegistrationController::class, 'store'])->name('olympiad.store');
+
+// Ticketed events: seat booking
+Route::get('/tickets', [TicketBookingController::class, 'index'])->name('tickets');
+Route::get('/tickets/booking/{booking:reference}', [TicketBookingController::class, 'booking'])->middleware('signed')->name('tickets.booking');
+Route::get('/tickets/{event:slug}', [TicketBookingController::class, 'show'])->name('tickets.show');
+Route::post('/tickets/{event:slug}', [TicketBookingController::class, 'store'])->middleware('throttle:10,1')->name('tickets.store');
+Route::get('/tickets/{event:slug}/availability', [TicketBookingController::class, 'availability'])->name('tickets.availability');
 
 /*
 |--------------------------------------------------------------------------
@@ -68,6 +84,35 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('members', [Admin\MemberController::class, 'index'])->name('members.index');
         Route::get('members/{member}', [Admin\MemberController::class, 'show'])->name('members.show');
         Route::delete('members/{member}', [Admin\MemberController::class, 'destroy'])->name('members.destroy');
+
+        Route::get('olympiad-registrations', [Admin\OlympiadRegistrationController::class, 'index'])->name('olympiad.index');
+        Route::delete('olympiad-registrations/{olympiadRegistration}', [Admin\OlympiadRegistrationController::class, 'destroy'])->name('olympiad.destroy');
+
+        // Ticketed events: details, seat map editor, seat chart and bookings
+        Route::resource('ticket-events', Admin\TicketEventController::class)->parameters(['ticket-events' => 'event']);
+        Route::prefix('ticket-events/{event}')->name('ticket-events.')->scopeBindings()->group(function () {
+            Route::get('seat-map', [Admin\TicketSeatMapController::class, 'edit'])->name('seat-map');
+            Route::put('seat-map/seats', [Admin\TicketSeatMapController::class, 'updateSeats'])->name('seat-map.seats');
+            Route::post('classes', [Admin\TicketSeatMapController::class, 'storeClass'])->name('classes.store');
+            Route::put('classes/{class}', [Admin\TicketSeatMapController::class, 'updateClass'])->name('classes.update');
+            Route::delete('classes/{class}', [Admin\TicketSeatMapController::class, 'destroyClass'])->name('classes.destroy');
+            Route::post('sections', [Admin\TicketSeatMapController::class, 'storeSection'])->name('sections.store');
+            Route::put('sections/{section}', [Admin\TicketSeatMapController::class, 'updateSection'])->name('sections.update');
+            Route::delete('sections/{section}', [Admin\TicketSeatMapController::class, 'destroySection'])->name('sections.destroy');
+            Route::get('bookings/create', [Admin\TicketBookingController::class, 'create'])->name('bookings.create');
+            Route::post('bookings', [Admin\TicketBookingController::class, 'store'])->name('bookings.store');
+        });
+        Route::prefix('ticket-bookings/{booking}')->name('ticket-bookings.')->group(function () {
+            Route::get('/', [Admin\TicketBookingController::class, 'show'])->name('show');
+            Route::put('/', [Admin\TicketBookingController::class, 'update'])->name('update');
+            Route::post('confirm', [Admin\TicketBookingController::class, 'confirm'])->name('confirm');
+            Route::post('release', [Admin\TicketBookingController::class, 'release'])->name('release');
+            Route::post('cancel', [Admin\TicketBookingController::class, 'cancel'])->name('cancel');
+        });
+
+        Route::resource('student-intake', Admin\StudentIntakeController::class)
+            ->except('show')
+            ->parameters(['student-intake' => 'result']);
 
         Route::get('messages', [Admin\ContactMessageController::class, 'index'])->name('messages.index');
         Route::get('messages/{message}', [Admin\ContactMessageController::class, 'show'])->name('messages.show');

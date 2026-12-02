@@ -964,6 +964,7 @@ body.nav-open .nav-toggle span::after  { transform: translateY(-6px) rotate(-45d
     margin-bottom: 0.35rem;
 }
 .person__name { font-family: var(--font-display); font-size: 1.15rem; color: var(--ink); }
+.person__qualification { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
 .person__batch { font-size: 0.85rem; color: var(--muted); }
 
 .chip-list {
@@ -1514,6 +1515,8 @@ body.nav-open .nav-toggle span::after  { transform: translateY(-6px) rotate(-45d
     font-size: 0.85rem;
     color: rgba(255, 255, 255, 0.45);
 }
+.footer-note a { color: rgba(255, 255, 255, 0.66); }
+.footer-note a:hover { color: #fff; }
 
 .footer-newsletter input {
     width: 100%;
@@ -1647,4 +1650,582 @@ body.nav-open .nav-toggle span::after  { transform: translateY(-6px) rotate(-45d
     .figure-frame--offset::before { display: none; }
     .section-head { margin-bottom: 2rem; }
     .message blockquote { font-size: 1.15rem; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Olympiad registration — animated success modal                     */
+/* ------------------------------------------------------------------ */
+.oly-success {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.2rem;
+    background: rgba(40, 16, 20, 0.6);
+    backdrop-filter: blur(2px);
+    animation: olyFade 0.25s ease both;
+}
+.oly-success__card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: var(--shadow-lg);
+    padding: 2.4rem 2rem 2.1rem;
+    text-align: center;
+    animation: olyPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.oly-success__close {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.7rem;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.oly-success__close:hover { background: var(--maroon-soft); color: var(--maroon); }
+.oly-success__logo {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    margin: 0 auto 0.6rem;
+    display: block;
+    animation: olyLogoIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.oly-success__check {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 1.1rem;
+    display: block;
+    color: var(--maroon);
+}
+.oly-success__ring {
+    stroke-dasharray: 226;
+    stroke-dashoffset: 226;
+    animation: olyRing 0.6s ease-out 0.15s both;
+}
+.oly-success__tick {
+    fill: none;
+    stroke-dasharray: 46;
+    stroke-dashoffset: 46;
+    animation: olyTick 0.4s ease-out 0.55s both;
+}
+.oly-success__card h3 {
+    color: var(--maroon);
+    margin: 0 0 0.6rem;
+    font-size: 1.3rem;
+    animation: olyRise 0.5s ease 0.5s both;
+}
+.oly-success__card p {
+    margin: 0 0 1.4rem;
+    color: var(--ink, #2a2a2a);
+    line-height: 1.7;
+    animation: olyRise 0.5s ease 0.62s both;
+}
+.oly-success__ok {
+    width: 100%;
+    justify-content: center;
+    animation: olyRise 0.5s ease 0.74s both;
+}
+@keyframes olyFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes olyPop {
+    from { opacity: 0; transform: scale(0.82) translateY(16px); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes olyLogoIn {
+    0%   { opacity: 0; transform: scale(0.4) rotate(-20deg); }
+    70%  { opacity: 1; transform: scale(1.08) rotate(4deg); }
+    100% { opacity: 1; transform: none; }
+}
+@keyframes olyRing { to { stroke-dashoffset: 0; } }
+@keyframes olyTick { to { stroke-dashoffset: 0; } }
+@keyframes olyRise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .oly-success, .oly-success__card, .oly-success__logo,
+    .oly-success__ring, .oly-success__tick, .oly-success__card h3,
+    .oly-success__card p, .oly-success__ok { animation: none; }
+    .oly-success__ring, .oly-success__tick { stroke-dashoffset: 0; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Stage show tickets — "ඔළුහැලුවෝ" (seat map itself: seat-map.css)  */
+/* ------------------------------------------------------------------ */
+.btn--gold {
+    background: linear-gradient(180deg, #f3d88d, #c19a4b);
+    color: #3a1208;
+    box-shadow: 0 8px 20px -8px rgba(231, 195, 106, 0.7);
+}
+.btn--gold:hover { color: #3a1208; filter: brightness(1.06); box-shadow: 0 10px 24px -8px rgba(231, 195, 106, 0.85); }
+
+/* Announcement strip above the top bar on every public page */
+.show-banner {
+    display: block;
+    background: linear-gradient(90deg, #c19a4b, #f3d88d 50%, #c19a4b);
+    color: #3a1208;
+    font-size: 0.88rem;
+    line-height: 1.35;
+}
+.show-banner:hover { color: #3a1208; filter: brightness(1.04); }
+.show-banner .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem 0.9rem;
+    flex-wrap: wrap;
+    min-height: 38px;
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+    text-align: center;
+}
+.show-banner strong { font-size: 1rem; }
+.show-banner__cta {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Shared dark "theatre" backdrop */
+.show-hero,
+.show-promo {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background:
+        radial-gradient(55% 75% at 78% 8%, rgba(193, 154, 75, 0.3), transparent 60%),
+        radial-gradient(50% 70% at 8% 100%, rgba(139, 34, 51, 0.6), transparent 70%),
+        linear-gradient(160deg, #2a0a12 0%, #47101c 45%, #1c0710 100%);
+}
+.show-hero::before,
+.show-promo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 16px, rgba(255, 255, 255, 0.03) 16px 32px);
+    -webkit-mask-image: linear-gradient(90deg, #000 0, transparent 13%, transparent 87%, #000 100%);
+    mask-image: linear-gradient(90deg, #000 0, transparent 13%, transparent 87%, #000 100%);
+}
+
+.show-hero__grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+    padding-top: clamp(2.5rem, 6vw, 4.5rem);
+    padding-bottom: clamp(2.5rem, 6vw, 4.5rem);
+}
+.show-hero__poster {
+    margin: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    transform: rotate(-1.5deg);
+    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(231, 212, 168, 0.25);
+}
+.show-hero__poster img { width: 100%; height: auto; }
+.show-hero__kicker {
+    margin: 0 0 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold-soft);
+}
+.show-hero h1,
+.show-promo h2 {
+    margin: 0;
+    font-family: "Noto Sans Sinhala", var(--font-display);
+    font-weight: 600;
+    line-height: 1.15;
+    background: linear-gradient(180deg, #fff6d8, #e9c66c 55%, #c19a4b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.show-hero h1 { font-size: clamp(2.7rem, 6.5vw, 4.4rem); }
+.show-hero__en {
+    margin: 0.15rem 0 1.2rem;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.35rem;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.75);
+}
+.show-hero__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 1.1rem;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f3d88d, #c19a4b);
+    color: #3a1208;
+    font-weight: 700;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    box-shadow: 0 6px 18px -6px rgba(231, 195, 106, 0.6);
+}
+.show-hero__tag svg { flex: none; }
+.show-hero__blurb { max-width: 560px; color: rgba(255, 255, 255, 0.86); font-size: 1.08rem; }
+
+.show-facts { list-style: none; padding: 0; margin: 1.4rem 0; display: grid; gap: 0.75rem; }
+.show-facts li { display: flex; gap: 0.8rem; align-items: flex-start; margin: 0; line-height: 1.45; }
+.show-facts svg { width: 22px; height: 22px; flex: none; margin-top: 0.1rem; color: var(--gold-soft); }
+.show-facts strong { color: #fff; font-weight: 600; }
+.show-facts small { display: block; font-size: 0.88rem; color: rgba(255, 255, 255, 0.62); }
+
+.tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin: 1.6rem 0 1.8rem; }
+.tier {
+    padding: 0.75rem 0.6rem;
+    border: 1px solid;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.8);
+}
+.tier--gold   { background: linear-gradient(180deg, #f8e7b0, #d6ac4d); color: #3d2a05; border-color: #f3d88d; }
+.tier--silver { background: linear-gradient(180deg, #f5f7f9, #b7bec7); color: #2b3138; border-color: #fff; }
+.tier--bronze { background: linear-gradient(180deg, #f4d6bb, #c2804e); color: #3f1d06; border-color: #f6dcc3; }
+.tier--blue   { background: linear-gradient(180deg, #e9f1fb, #93b4dc); color: #1c3557; border-color: #f1f6fc; }
+.tier--teal   { background: linear-gradient(180deg, #e3f5f2, #84c6bb); color: #134a42; border-color: #eefaf8; }
+.tier--purple { background: linear-gradient(180deg, #f1e9f9, #b39ad6); color: #3c2163; border-color: #f7f1fc; }
+.tier__name { display: block; font-size: 0.82rem; font-weight: 700; line-height: 1.3; }
+.tier__price { display: block; font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; line-height: 1.25; }
+
+.show-hero__actions { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+.show-hero__grid--solo { grid-template-columns: minmax(0, 760px); }
+
+/* Draft preview strip (admins only) */
+.tk-draft {
+    padding: 0.55rem 1rem;
+    background: #fff1d6;
+    color: #8a5a00;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+/* Events list (/tickets) */
+.tk-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 1.6rem; }
+.tk-event {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 1.3rem;
+    padding: 1.2rem;
+    border-radius: 12px;
+    background: var(--paper);
+    box-shadow: var(--shadow-sm);
+}
+.tk-event__poster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 5;
+    border-radius: 8px;
+    overflow: hidden;
+    background: linear-gradient(160deg, #2a0a12, #47101c 60%, #1c0710);
+    color: var(--gold-soft);
+    font-family: var(--font-display);
+    font-size: 3rem;
+}
+.tk-event__poster img { width: 100%; height: 100%; object-fit: cover; }
+.tk-event__kind { margin: 0 0 0.2rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--maroon); }
+.tk-event h2 { margin: 0; font-size: 1.6rem; font-family: "Noto Sans Sinhala", var(--font-display); }
+.tk-event h2 a { color: var(--ink); }
+.tk-event__sub { margin: 0 0 0.5rem; font-family: var(--font-display); font-style: italic; color: var(--muted); }
+.tk-event__meta { margin: 0 0 0.5rem; font-size: 0.95rem; line-height: 1.5; }
+.tk-event__price { margin: 0 0 0.9rem; font-size: 0.95rem; }
+.tk-event__price strong { color: var(--maroon); }
+
+/* Booking form layout: full-width seat map, then seats summary + details */
+.tk-layout { display: grid; gap: 1.6rem; }
+.tk-map { min-width: 0; }
+.tk-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.4rem 2.6rem;
+    scroll-margin-top: calc(84px + 1rem);
+}
+.tk-details__seats { min-width: 0; }
+.tk-card {
+    background: var(--paper);
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    box-shadow: var(--shadow-sm);
+    padding: 1.4rem 1.4rem 1.2rem;
+}
+.tk-card h3 { font-size: 1.2rem; margin-bottom: 0.2rem; }
+.tk-card h3 small { font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
+.tk-empty {
+    margin: 0.8rem 0;
+    padding: 0.9rem;
+    border-radius: 6px;
+    background: var(--cream);
+    text-align: center;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--muted);
+}
+.tk-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.8rem 0 0.5rem; }
+.tk-chips:empty { display: none; }
+.tk-lines { margin: 0 0 0.4rem; font-size: 0.92rem; }
+.tk-lines div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px dashed var(--line); }
+.tk-lines dt, .tk-lines dd { margin: 0; }
+.tk-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+    padding: 0.7rem 0 1rem;
+    border-bottom: 1px solid var(--line);
+    font-weight: 700;
+    color: var(--ink);
+}
+.tk-total small { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); }
+.tk-total strong { font-family: var(--font-display); font-size: 1.65rem; color: var(--maroon); white-space: nowrap; }
+.tk-optional { font-weight: 400; color: var(--muted); }
+.tk-pay-note {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0.2rem 0 1.1rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid #f0dca8;
+    border-radius: 6px;
+    background: #fff8e6;
+    color: #6b4c10;
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+.tk-pay-note svg { flex: none; margin-top: 0.1rem; }
+.tk-pay-note span span { display: block; margin-bottom: 0.25rem; }
+.tk-submit { display: block; width: 100%; text-align: center; line-height: 1.4; }
+.tk-submit.is-busy { opacity: 0.7; cursor: progress; }
+.tk-card .form__note { line-height: 1.5; }
+
+.tk-notice {
+    margin: 0 0 1rem;
+    padding: 0.7rem 1rem;
+    border-radius: 6px;
+    background: var(--maroon-soft);
+    color: var(--maroon);
+    font-weight: 600;
+    font-size: 0.92rem;
+}
+.tk-errors {
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.2rem;
+    border-radius: var(--radius);
+    background: var(--maroon-soft);
+    color: var(--maroon);
+}
+.tk-errors ul { margin: 0.5rem 0 0; }
+.tk-closed {
+    padding: 2rem;
+    border-radius: 10px;
+    background: var(--paper);
+    box-shadow: var(--shadow-sm);
+    text-align: center;
+}
+.tk-closed__lines { display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap; font-size: 1.4rem; font-weight: 700; }
+
+/* Floating "n seats · Rs. x  Continue" bar while picking seats */
+.tk-bar { display: none; }
+.tk-bar.is-visible {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.4rem;
+    width: min(560px, calc(100% - 24px));
+    padding: 0.6rem 0.6rem 0.6rem 1.2rem;
+    border-radius: 10px;
+    background: var(--maroon-deep);
+    color: #fff;
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-50%);
+    animation: tkBarIn 0.2s ease both;
+}
+.tk-bar .btn { padding: 0.65rem 1rem; }
+@keyframes tkBarIn { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+.tk-hotlines { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; flex-wrap: wrap; }
+.tk-hotlines h2 { margin-bottom: 0.3rem; font-family: "Noto Sans Sinhala", var(--font-display); }
+.tk-hotlines p { margin: 0; }
+.tk-hotlines__numbers { display: flex; gap: 0.8rem 1.6rem; flex-wrap: wrap; }
+.tk-hotline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #fff;
+}
+.tk-hotline:hover { color: var(--gold-soft); }
+.tk-hotline svg { color: var(--gold); }
+
+/* Home page promo */
+.show-promo__grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr) auto;
+    gap: 1.5rem 2.5rem;
+    align-items: center;
+    padding-top: 2.2rem;
+    padding-bottom: 2.2rem;
+}
+.show-promo__poster {
+    width: 170px;
+    border-radius: 8px;
+    transform: rotate(-2deg);
+    box-shadow: 0 20px 40px -16px rgba(0, 0, 0, 0.8);
+}
+.show-promo h2 { font-size: clamp(2.1rem, 4.5vw, 3rem); }
+.show-promo p { margin: 0.3rem 0 0; color: rgba(255, 255, 255, 0.85); }
+.show-promo--solo .show-promo__grid { grid-template-columns: minmax(0, 1fr) auto; }
+.show-promo__prices { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.9rem; }
+.show-promo__prices > span {
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid rgba(231, 212, 168, 0.4);
+    font-size: 0.82rem;
+    color: var(--gold-soft);
+}
+
+/* Booking confirmation ("ticket") */
+.tk-confirm__hello { text-align: center; margin-bottom: 2rem; }
+.tk-confirm__hello h1 { font-family: "Noto Sans Sinhala", var(--font-display); font-size: clamp(1.8rem, 4vw, 2.4rem); color: var(--maroon); }
+.tk-confirm__hello p { max-width: 560px; margin: 0 auto; }
+
+.ticket {
+    background: var(--paper);
+    border-radius: 14px;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+.ticket__head {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 1.3rem;
+    align-items: center;
+    padding: 1.5rem 1.7rem;
+    color: #fff;
+    background: linear-gradient(160deg, #2a0a12, #47101c 60%, #1c0710);
+}
+.ticket__head img { width: 96px; height: auto; border-radius: 6px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); }
+.ticket__head--solo { grid-template-columns: minmax(0, 1fr); }
+.ticket__head h2 { margin: 0 0 0.2rem; font-family: "Noto Sans Sinhala", var(--font-display); font-size: 2rem; color: #f3d88d; }
+.ticket__head p { margin: 0; font-size: 0.95rem; line-height: 1.5; color: rgba(255, 255, 255, 0.82); }
+.ticket__head .ticket__kicker { font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold-soft); }
+.ticket__tear { position: relative; margin: 0 1.4rem; border-top: 2px dashed var(--line); }
+.ticket__tear::before,
+.ticket__tear::after {
+    content: "";
+    position: absolute;
+    top: -15px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--cream);
+}
+.ticket__tear::before { left: -2.3rem; }
+.ticket__tear::after  { right: -2.3rem; }
+.ticket__body { padding: 1.6rem 1.7rem 1.8rem; }
+.ticket__ref { text-align: center; margin-bottom: 1.6rem; }
+.ticket__ref > span:first-child { display: block; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ticket__ref strong {
+    display: block;
+    margin: 0.2rem 0 0.5rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: clamp(1.8rem, 5vw, 2.4rem);
+    letter-spacing: 0.16em;
+    color: var(--maroon);
+}
+.tk-status {
+    display: inline-block;
+    padding: 0.25rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.tk-status--pending   { background: #fff1d6; color: #8a5a00; }
+.tk-status--confirmed { background: #e6f3ec; color: #2f7d4f; }
+.tk-status--cancelled { background: #eee; color: #777; }
+.ticket__table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.ticket__table th, .ticket__table td { padding: 0.7rem 0.4rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.ticket__table thead th { font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ticket__table tfoot th { border-bottom: 0; font-size: 1.05rem; color: var(--ink); }
+.ticket__table tfoot .num { font-family: var(--font-display); font-size: 1.4rem; color: var(--maroon); }
+.ticket__table td small { display: block; color: var(--muted); }
+.ticket__table .num { text-align: right; white-space: nowrap; }
+.ticket__seats { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.ticket__who { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin: 1.2rem 0 0; font-size: 0.92rem; }
+.ticket__who dt { font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ticket__who dd { margin: 0; font-weight: 600; color: var(--ink); }
+.ticket__next {
+    margin-top: 1.5rem;
+    padding: 1.1rem 1.3rem;
+    border-left: 4px solid var(--gold);
+    border-radius: 6px;
+    background: #fff8e6;
+}
+.ticket__next--ok  { background: #e6f3ec; border-color: #2f7d4f; }
+.ticket__next--off { background: #f3f1ef; border-color: #b9b0a9; }
+.ticket__next h3 { font-family: "Noto Sans Sinhala", var(--font-body); font-size: 1.1rem; margin-bottom: 0.4rem; }
+.ticket__next p { margin-bottom: 0.6rem; font-size: 0.95rem; }
+.ticket__next p:last-child { margin-bottom: 0; }
+.ticket__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.8rem; }
+
+@media (max-width: 980px) {
+    .show-hero__grid { grid-template-columns: 1fr; }
+    .show-hero__poster { max-width: 340px; margin: 0 auto; }
+    .tk-details { grid-template-columns: 1fr; }
+    .show-promo__grid { grid-template-columns: 120px minmax(0, 1fr); }
+    .show-promo__poster { width: 120px; }
+    .show-promo__cta { grid-column: 1 / -1; }
+    .show-promo--solo .show-promo__grid { grid-template-columns: 1fr; }
+    .show-promo__cta .btn { width: 100%; justify-content: center; }
+}
+@media (max-width: 560px) {
+    .show-banner { font-size: 0.8rem; }
+    .tk-event { grid-template-columns: 96px minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+    .tk-event h2 { font-size: 1.3rem; }
+    .show-banner__meta { display: none; }
+    .tiers { gap: 0.45rem; }
+    .tier__name { font-size: 0.74rem; }
+    .tier__price { font-size: 1.1rem; }
+    .show-hero__actions .btn { width: 100%; justify-content: center; }
+    .ticket__head { grid-template-columns: 64px minmax(0, 1fr); padding: 1.2rem; }
+    .ticket__head img { width: 64px; }
+    .ticket__head h2 { font-size: 1.6rem; }
+    .ticket__body { padding: 1.3rem 1.1rem 1.5rem; }
+    .ticket__table thead { display: none; }
+    .show-promo__grid { grid-template-columns: 90px minmax(0, 1fr); gap: 1rem 1.2rem; }
+    .show-promo__poster { width: 90px; }
+}
+@media print {
+    .show-banner, .topbar, .site-header, .site-footer, .no-print { display: none !important; }
+    body, .section--cream { background: #fff !important; }
+    .tk-confirm { padding: 0; }
+    .ticket { box-shadow: none; border: 1px solid #ccc; }
+    .ticket__head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

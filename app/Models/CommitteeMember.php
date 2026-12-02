@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 
 class CommitteeMember extends Model
 {
-    protected $fillable = ['group', 'role', 'name', 'photo', 'sort'];
+    protected $fillable = ['group', 'role', 'name', 'qualification', 'photo', 'sort'];
 
     protected $casts = ['sort' => 'integer'];
 
