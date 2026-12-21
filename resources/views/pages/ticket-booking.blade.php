@@ -17,14 +17,57 @@
 <section class="section section--cream tk-confirm">
     <div class="wrap wrap--narrow">
 
-        @if (session('booked'))
+        @php($justPaid = session('payment') === 'paid' && $booking->isConfirmed())
+        @php($payBy = $booking->hold_expires_at?->timezone(\App\Models\TicketEvent::timezone())->format('g:i a'))
+
+        @if (session('booked') || $justPaid)
             <div class="tk-confirm__hello">
                 <svg class="oly-success__check" viewBox="0 0 80 80" fill="none" aria-hidden="true">
                     <circle class="oly-success__ring" cx="40" cy="40" r="36" stroke="currentColor" stroke-width="4"/>
                     <path class="oly-success__tick" d="M24 42 L35 53 L57 29" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <h1 lang="si">ඔබේ ආසන වෙන්කර ඇත!</h1>
-                <p>Thank you, {{ $booking->customer_name }}. Your seats are reserved. Please keep this page or your booking reference.</p>
+                @if ($justPaid)
+                    <h1 lang="si">ගෙවීම සාර්ථකයි!</h1>
+                    <p>Thank you, {{ $booking->customer_name }}. We received your payment and your seats are confirmed. Please keep this page or your booking reference.</p>
+                @elseif ($canPayOnline && $booking->isOnHold())
+                    <h1 lang="si">ඔබේ ආසන තාවකාලිකව වෙන්කර ඇත</h1>
+                    <p>Thank you, {{ $booking->customer_name }}. Your seats are held for you until <strong>{{ $payBy }}</strong>. Pay by card below to confirm them; unpaid seats go back on sale after that.</p>
+                @else
+                    <h1 lang="si">ඔබේ ආසන වෙන්කර ඇත!</h1>
+                    <p>Thank you, {{ $booking->customer_name }}. Your seats are reserved. Please keep this page or your booking reference.</p>
+                @endif
+            </div>
+        @endif
+
+        @if ($unappliedPayment)
+            <div class="tk-errors" role="alert">
+                <strong>We received a card payment of Rs. {{ number_format($unappliedPayment->amount) }} that does not match this booking any more.</strong>
+                <p>The booking was changed, cancelled or paid another way in the meantime. Please do not pay again. Our team will contact you{!! $hotlines ? ', or you can call '.$callLinks : '' !!}. Payment reference: <strong>{{ $unappliedPayment->order_id }}</strong>.</p>
+            </div>
+        @elseif ($booking->isPending() && in_array(session('payment'), ['robot', 'started', 'failed', 'unavailable', 'unknown'], true))
+            <div class="tk-errors" role="alert">
+                @switch (session('payment'))
+                    @case('robot')
+                        <strong>Please tick "I'm not a robot" before you pay.</strong>
+                        <p>Your seats are still held. Tick the box below and try again.</p>
+                        @break
+                    @case('failed')
+                        <strong>The card payment was not approved.</strong>
+                        <p>Your seats are still held. You can try again below, or use another card.</p>
+                        @break
+                    @case('started')
+                        <strong>The card payment was not completed.</strong>
+                        <p>Your seats are still held. You can pay below when you are ready.</p>
+                        @break
+                    @case('unavailable')
+                        <strong>The card payment page is not available right now.</strong>
+                        <p>Your seats are still held. Please try again in a few minutes{!! $hotlines ? ', or call '.$callLinks : '' !!}.</p>
+                        @break
+                    @case('unknown')
+                        <strong>We could not check your payment with the bank yet.</strong>
+                        <p>Your seats are still held. If your bank shows a charge, please do not pay again{!! $hotlines ? ' — call '.$callLinks.' and quote <strong>'.e($booking->reference).'</strong>' : '' !!}.</p>
+                        @break
+                @endswitch
             </div>
         @endif
 
@@ -88,11 +131,44 @@
                     <div><dt>Booked on</dt><dd>{{ $booking->created_at->timezone(\App\Models\TicketEvent::timezone())->format('j M Y, g:i a') }}</dd></div>
                 </dl>
 
-                @if ($booking->isPending())
+                @if ($canPayOnline)
+                    <div class="ticket__next">
+                        <h3 lang="si">කාඩ්පතෙන් දැන්ම ගෙවන්න</h3>
+                        @if ($isTestPayment)
+                            <p class="tk-test">Test mode: only signed-in admins see this. Use the bank's test cards; no money is taken. Cancel the booking afterwards to free its seats.</p>
+                        @endif
+                        @if ($booking->isOnHold())
+                            <p lang="si">ඔබේ ආසන තහවුරු කිරීමට {{ $payBy }}ට පෙර කාඩ්පතෙන් ගෙවන්න.</p>
+                            <p>Your seats are held until <strong>{{ $payBy }}</strong>. Pay by card on our bank's secure payment page to confirm them; if they are not paid by then, they go back on sale. This website never sees your card details.</p>
+                        @else
+                            <p>Your seats are held for you. Pay by card on our bank's secure payment page to confirm them now. This website never sees your card details.</p>
+                        @endif
+                        <form method="POST" action="{{ URL::signedRoute('tickets.pay', ['booking' => $booking->reference]) }}" class="no-print">
+                            @csrf
+                            <div class="g-recaptcha" data-sitekey="{{ $recaptchaSiteKey }}"></div>
+                            <button type="submit" class="btn btn--primary tk-submit">
+                                <span lang="si">කාඩ්පතෙන් ගෙවන්න</span> &middot; Pay Rs. {{ number_format($booking->total_amount) }} by card
+                            </button>
+                        </form>
+                        @include('partials.payment-logos')
+                        @if ($booking->isOnHold())
+                            @if ($hotlines)
+                                <p class="ticket__lines">Questions? Call {!! $callLinks !!} and quote <strong>{{ $booking->reference }}</strong>.</p>
+                            @endif
+                        @else
+                            <p class="ticket__lines">Prefer to pay another way? Our team will call you{{ $booking->phone ? ' on '.$booking->phone : '' }} to arrange it{!! $hotlines ? ', or call '.$callLinks.' and quote <strong>'.e($booking->reference).'</strong>' : '' !!}.</p>
+                        @endif
+                    </div>
+                @elseif ($booking->isHoldExpired())
+                    <div class="ticket__next">
+                        <h3>The time to pay has run out</h3>
+                        <p>A card payment was started for this booking, so we are checking with the bank before the seats are released. Please look again in a few minutes{!! $hotlines ? ', or call '.$callLinks.' and quote <strong>'.e($booking->reference).'</strong>' : '' !!}.</p>
+                    </div>
+                @elseif ($booking->isPending())
                     <div class="ticket__next">
                         <h3 lang="si">ඊළඟට කුමක්ද?</h3>
                         <p lang="si">ඔබේ ආසන අප ඔබ වෙනුවෙන් වෙන්කර තබා ඇත. ගෙවීම තහවුරු කිරීම සඳහා අපගේ කණ්ඩායම ඉක්මනින් ඔබව අමතනු ඇත.</p>
-                        <p>Your seats are held for you. Our team will call you{{ $booking->phone ? ' on '.$booking->phone : '' }} to arrange payment. Online payment will be available soon.</p>
+                        <p>Your seats are held for you. Our team will call you{{ $booking->phone ? ' on '.$booking->phone : '' }} to arrange payment.</p>
                         @if ($hotlines)
                             <p class="ticket__lines">Questions? Call {!! $callLinks !!} and quote <strong>{{ $booking->reference }}</strong>.</p>
                         @endif
@@ -104,8 +180,14 @@
                     </div>
                 @else
                     <div class="ticket__next ticket__next--off">
+                        @if ($booking->wasReleasedUnpaid())
+                            <h3 lang="si">ගෙවීමට ලබා දුන් කාලය අවසන්</h3>
+                            <p>These seats were not paid for within {{ \App\Models\TicketBooking::HOLD_MINUTES }} minutes, so they went back on sale. Nothing was charged.</p>
+                            <p>To book again, choose seats on the seat map{!! $hotlines ? ' or call '.$callLinks : '' !!}.</p>
+                        @else
                         <h3>This booking was cancelled</h3>
                         <p>The seats have been released. To book again, choose new seats on the seat map{!! $hotlines ? ' or call '.$callLinks : '' !!}.</p>
+                        @endif
                     </div>
                 @endif
             </div>
@@ -119,3 +201,15 @@
 </section>
 
 @endsection
+
+@if ($canPayOnline)
+    @push('scripts')
+        <script>
+            // The normal tick box is 304px wide: use the small one where that does not fit.
+            document.querySelectorAll('.g-recaptcha').forEach(function (box) {
+                if (box.clientWidth < 304) { box.dataset.size = 'compact'; }
+            });
+        </script>
+        <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    @endpush
+@endif

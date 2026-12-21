@@ -20,7 +20,7 @@
                             <td class="muted">{{ $m->nic }}</td>
                             <td class="muted">{{ $m->phone }}</td>
                             <td class="muted">{{ $m->year_left }}</td>
-                            <td class="muted">{{ $m->created_at->format('j M Y') }}</td>
+                            <td class="muted nowrap">{{ $m->created_at->format('j M Y') }}</td>
                             <td>
                                 <div class="row-actions">
                                     <a href="{{ route('admin.members.show', $m) }}" class="btn btn--ghost btn--sm">View</a>

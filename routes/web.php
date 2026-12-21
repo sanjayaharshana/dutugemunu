@@ -7,6 +7,7 @@ use App\Http\Controllers\MemberJoinController;
 use App\Http\Controllers\OlympiadRegistrationController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\TicketBookingController;
+use App\Http\Controllers\TicketPaymentController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,6 +37,9 @@ Route::post('/olympiad-registration', [OlympiadRegistrationController::class, 's
 // Ticketed events: seat booking
 Route::get('/tickets', [TicketBookingController::class, 'index'])->name('tickets');
 Route::get('/tickets/booking/{booking:reference}', [TicketBookingController::class, 'booking'])->middleware('signed')->name('tickets.booking');
+Route::post('/tickets/booking/{booking:reference}/pay', [TicketPaymentController::class, 'store'])->middleware(['signed', 'throttle:10,1'])->name('tickets.pay');
+Route::get('/tickets/payment/{payment:token}/return', [TicketPaymentController::class, 'complete'])->name('tickets.payment.return');
+Route::post('/payments/mastercard/webhook', [TicketPaymentController::class, 'webhook'])->name('payments.mastercard.webhook');
 Route::get('/tickets/{event:slug}', [TicketBookingController::class, 'show'])->name('tickets.show');
 Route::post('/tickets/{event:slug}', [TicketBookingController::class, 'store'])->middleware('throttle:10,1')->name('tickets.store');
 Route::get('/tickets/{event:slug}/availability', [TicketBookingController::class, 'availability'])->name('tickets.availability');
@@ -108,6 +112,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('confirm', [Admin\TicketBookingController::class, 'confirm'])->name('confirm');
             Route::post('release', [Admin\TicketBookingController::class, 'release'])->name('release');
             Route::post('cancel', [Admin\TicketBookingController::class, 'cancel'])->name('cancel');
+            Route::post('payments/{payment}/check', [Admin\TicketBookingController::class, 'checkPayment'])->scopeBindings()->name('payments.check');
         });
 
         Route::resource('student-intake', Admin\StudentIntakeController::class)

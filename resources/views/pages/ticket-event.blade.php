@@ -148,10 +148,18 @@
                         <div class="tk-pay-note">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
                             <span>
-                                <span lang="si">ඔබේ ආසන අප වෙන්කර තබන අතර, ගෙවීම තහවුරු කිරීමට අපගේ කණ්ඩායම ඔබව අමතනු ඇත.</span>
-                                Online card payment is coming soon — for now, we'll call you to arrange payment.
+                                @if ($cardPayments)
+                                    <span lang="si">ආසන වෙන්කළ පසු, විනාඩි {{ \App\Models\TicketBooking::HOLD_MINUTES }}ක් ඇතුළත ඊළඟ පිටුවෙන් කාඩ්පතෙන් ගෙවන්න.</span>
+                                    After reserving, pay by card on the next page within {{ \App\Models\TicketBooking::HOLD_MINUTES }} minutes to confirm your seats. Unpaid seats go back on sale.
+                                @else
+                                    <span lang="si">ඔබේ ආසන අප වෙන්කර තබන අතර, ගෙවීම තහවුරු කිරීමට අපගේ කණ්ඩායම ඔබව අමතනු ඇත.</span>
+                                    Online card payment is coming soon — for now, we'll call you to arrange payment.
+                                @endif
                             </span>
                         </div>
+                        @if ($cardPayments)
+                            @include('partials.payment-logos')
+                        @endif
                     </div>
 
                     <div class="tk-details__form">

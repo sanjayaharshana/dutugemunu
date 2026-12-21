@@ -6,7 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\TicketBooking;
 use App\Models\TicketBookingSeat;
 use App\Models\TicketEvent;
+use App\Models\TicketPayment;
+use App\Support\GatewayException;
+use App\Support\MastercardGateway;
 use App\Support\TicketBooker;
+use App\Support\TicketCheckout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -33,32 +37,32 @@ class TicketBookingController extends Controller
     public function store(Request $request, TicketEvent $event): RedirectResponse
     {
         $data = $request->validate([
-            'seats'             => ['required', 'array', 'min:1'],
-            'seats.*'           => ['required', 'string', 'distinct', Rule::in($event->seats()->keys()->all())],
-            'customer_name'     => ['required', 'string', 'max:160'],
-            'phone'             => ['nullable', 'string', 'max:20'],
-            'email'             => ['nullable', 'email', 'max:160'],
-            'status'            => ['required', Rule::in([TicketBooking::STATUS_PENDING, TicketBooking::STATUS_CONFIRMED])],
-            'payment_method'    => ['nullable', 'required_if:status,'.TicketBooking::STATUS_CONFIRMED, Rule::in(array_keys(TicketBooking::PAYMENT_METHODS))],
+            'seats' => ['required', 'array', 'min:1'],
+            'seats.*' => ['required', 'string', 'distinct', Rule::in($event->seats()->keys()->all())],
+            'customer_name' => ['required', 'string', 'max:160'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:160'],
+            'status' => ['required', Rule::in([TicketBooking::STATUS_PENDING, TicketBooking::STATUS_CONFIRMED])],
+            'payment_method' => ['nullable', 'required_if:status,'.TicketBooking::STATUS_CONFIRMED, Rule::in(array_keys(TicketBooking::PAYMENT_METHODS))],
             'payment_reference' => ['nullable', 'string', 'max:100'],
-            'notes'             => ['nullable', 'string', 'max:2000'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ], [
-            'seats.required'             => 'Select at least one free seat on the chart.',
+            'seats.required' => 'Select at least one free seat on the chart.',
             'payment_method.required_if' => 'Choose how this booking was paid.',
         ]);
 
         $isPaid = $data['status'] === TicketBooking::STATUS_CONFIRMED;
 
         $booking = (new TicketBooker($event))->book($data['seats'], [
-            'customer_name'     => $data['customer_name'],
-            'phone'             => $data['phone'] ?? null,
-            'email'             => $data['email'] ?? null,
-            'status'            => $data['status'],
-            'source'            => 'admin',
-            'payment_method'    => $isPaid ? $data['payment_method'] : null,
+            'customer_name' => $data['customer_name'],
+            'phone' => $data['phone'] ?? null,
+            'email' => $data['email'] ?? null,
+            'status' => $data['status'],
+            'source' => 'admin',
+            'payment_method' => $isPaid ? $data['payment_method'] : null,
             'payment_reference' => $isPaid ? ($data['payment_reference'] ?? null) : null,
-            'paid_at'           => $isPaid ? now() : null,
-            'notes'             => $data['notes'] ?? null,
+            'paid_at' => $isPaid ? now() : null,
+            'notes' => $data['notes'] ?? null,
         ]);
 
         return redirect()->route('admin.ticket-bookings.show', $booking)
@@ -69,7 +73,8 @@ class TicketBookingController extends Controller
     {
         return view('admin.ticket-bookings.show', [
             'booking' => $booking,
-            'event'   => $booking->event()->with('classes')->firstOrFail(),
+            'event' => $booking->event()->with('classes')->firstOrFail(),
+            'payments' => $booking->payments->each->setRelation('booking', $booking),
         ]);
     }
 
@@ -77,9 +82,9 @@ class TicketBookingController extends Controller
     {
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:160'],
-            'phone'         => ['nullable', 'string', 'max:20'],
-            'email'         => ['nullable', 'email', 'max:160'],
-            'notes'         => ['nullable', 'string', 'max:2000'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:160'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $booking->update($data);
@@ -94,7 +99,7 @@ class TicketBookingController extends Controller
         }
 
         $data = $request->validate([
-            'payment_method'    => ['required', Rule::in(array_keys(TicketBooking::PAYMENT_METHODS))],
+            'payment_method' => ['required', Rule::in(array_keys(TicketBooking::PAYMENT_METHODS))],
             'payment_reference' => ['nullable', 'string', 'max:100'],
         ]);
 
@@ -132,8 +137,35 @@ class TicketBookingController extends Controller
             : 'they are back on sale.'));
     }
 
-    public function cancel(TicketBooking $booking): RedirectResponse
+    /** Ask the bank again what happened to a card payment. */
+    public function checkPayment(TicketBooking $booking, TicketPayment $payment, TicketCheckout $checkout): RedirectResponse
     {
+        try {
+            $payment = $checkout->settle($payment);
+        } catch (GatewayException $e) {
+            report($e);
+
+            return back()->withErrors(['payment' => 'The bank\'s payment gateway could not be reached. Please try again in a few minutes.']);
+        }
+
+        return back()->with('status', "Card payment {$payment->order_id}: ".Str::lower($payment->statusLabel()).'.');
+    }
+
+    public function cancel(TicketBooking $booking, TicketCheckout $checkout, MastercardGateway $gateway): RedirectResponse
+    {
+        // The customer may be paying at this moment, or have paid without coming back to the website.
+        if ($booking->isPending() && $gateway->isConfigured()) {
+            try {
+                if ($checkout->settleUnfinished($booking)) {
+                    return back()->withErrors(['payment' => "Booking {$booking->reference} was not cancelled: the customer has just paid for it by card."]);
+                }
+            } catch (GatewayException $e) {
+                report($e);
+
+                return back()->withErrors(['payment' => 'Not cancelled: the customer started a card payment and the bank could not be reached to check it. Please try again in a few minutes.']);
+            }
+        }
+
         if (! $booking->isCancelled()) {
             $booking->cancel();
         }

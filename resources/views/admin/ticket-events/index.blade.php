@@ -31,7 +31,7 @@
                                 @if ($event->subtitle)<br><span class="muted">{{ $event->subtitle }}</span>@endif
                                 <br><small class="muted">/tickets/{{ $event->slug }}</small>
                             </td>
-                            <td>
+                            <td class="nowrap">
                                 {{ $event->localStartsAt()->format('D j M Y') }}<br>
                                 <span class="muted">{{ $event->localStartsAt()->format('g.i a') }}</span>
                             </td>

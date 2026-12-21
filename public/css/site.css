@@ -2194,6 +2194,16 @@ body.nav-open .nav-toggle span::after  { transform: translateY(-6px) rotate(-45d
 .ticket__next p { margin-bottom: 0.6rem; font-size: 0.95rem; }
 .ticket__next p:last-child { margin-bottom: 0; }
 .ticket__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.8rem; }
+.ticket__next form { margin: 0.9rem 0; }
+.ticket__next .g-recaptcha { min-height: 78px; margin-bottom: 0.9rem; }
+.ticket__next .tk-test { padding: 0.6rem 0.8rem; border: 1px dashed var(--maroon); border-radius: 6px; color: var(--maroon); font-weight: 600; }
+.pay-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
+.pay-logos p { flex: 1 0 100%; margin: 0; font-size: 0.88rem; color: var(--muted); }
+.pay-logos img { width: auto; height: 54px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.tk-errors p { margin: 0.4rem 0 0; }
+.tk-checkout { text-align: center; padding: 2.4rem 1.6rem; }
+.tk-checkout [hidden] { display: none; } /* .btn's display would otherwise win */
+.tk-checkout h1 { font-family: "Noto Sans Sinhala", var(--font-display); font-size: clamp(1.5rem, 4vw, 2rem); color: var(--maroon); }
 
 @media (max-width: 980px) {
     .show-hero__grid { grid-template-columns: 1fr; }

@@ -70,7 +70,7 @@
                     <textarea id="notes" name="notes" maxlength="2000" style="min-height:70px">{{ old('notes') }}</textarea>
                 </div>
 
-                <button type="submit" class="btn btn--primary" data-submit style="width:100%;justify-content:center">Save booking</button>
+                <button type="submit" class="btn btn--primary btn--block" data-submit>Save booking</button>
             </div>
         </div>
 

@@ -5,19 +5,21 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\StudentIntakeResult;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class StudentIntakeController extends Controller
 {
-    public function index(Request $request)
+    /** The list of year sheets, or the results on one of them (?year=2026). */
+    public function index(Request $request): View
     {
-        $years = StudentIntakeResult::years();
-        $year  = (int) $request->query('year', $years[0] ?? now()->year);
+        if ($year = $request->integer('year')) {
+            return view('admin.student-intake.sheet', [
+                'year' => $year,
+                'results' => StudentIntakeResult::forYear($year)->get(),
+            ]);
+        }
 
-        return view('admin.student-intake.index', [
-            'years'   => $years,
-            'year'    => $year,
-            'results' => StudentIntakeResult::forYear($year)->get(),
-        ]);
+        return view('admin.student-intake.index', ['sheets' => StudentIntakeResult::sheets()]);
     }
 
     public function create(Request $request)
@@ -67,13 +69,13 @@ class StudentIntakeController extends Controller
     protected function validated(Request $request): array
     {
         return $request->validate([
-            'year'        => ['required', 'integer', 'min:2000', 'max:2100'],
-            'cert_no'     => ['nullable', 'string', 'max:40'],
-            'child_name'  => ['required', 'string', 'max:160'],
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'cert_no' => ['nullable', 'string', 'max:40'],
+            'child_name' => ['required', 'string', 'max:160'],
             'parent_name' => ['nullable', 'string', 'max:160'],
-            'religion'    => ['nullable', 'string', 'max:60'],
-            'gender'      => ['nullable', 'string', 'max:30'],
-            'marks'       => ['required', 'integer', 'min:0', 'max:100'],
+            'religion' => ['nullable', 'string', 'max:60'],
+            'gender' => ['nullable', 'string', 'max:30'],
+            'marks' => ['required', 'integer', 'min:0', 'max:100'],
         ]);
     }
 }

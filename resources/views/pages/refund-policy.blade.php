@@ -17,9 +17,9 @@
     <div class="wrap wrap--narrow">
         <article class="article reveal">
 
-            <p style="color:var(--muted);font-size:.95rem">Last updated: 18 November 2026</p>
+            <p style="color:var(--muted);font-size:.95rem">Last updated: 18 December 2026</p>
 
-            <p>{{ config('association.name') }} ({{ config('association.short_name') }}) is a non-profit alumni body, and every rupee we receive goes toward scholarships, college facilities and student welfare. This policy explains how refunds are handled for the three kinds of payment made to the Association: membership fees, event/ticket payments, and donations. As this website does not use an online payment gateway, all of these are settled by direct bank transfer and any refund is likewise returned by bank transfer, not automatically reversed online.</p>
+            <p>{{ config('association.name') }} ({{ config('association.short_name') }}) is a non-profit alumni body, and every rupee we receive goes toward scholarships, college facilities and student welfare. This policy explains how refunds are handled for the three kinds of payment made to the Association: membership fees, event/ticket payments, and donations. Membership fees and donations are settled by direct bank transfer; event tickets may also be paid by card online where that is offered.</p>
 
             <h2>1. Membership payments</h2>
             <p>Life membership is a single, one-time payment that grants permanent membership of the Association. Because membership is processed manually by the Committee after your application and payment are matched:</p>
@@ -38,7 +38,7 @@
                 <li><strong>Event postponed or cancelled by the Association:</strong> if the Association postpones or cancels an event, you may choose either a full refund or to carry your payment forward to the rescheduled date.</li>
                 <li><strong>No-shows:</strong> if you do not attend an event you registered and paid for, without prior cancellation, the payment is not refundable.</li>
             </ul>
-            <p>To request an event refund, contact the organising sub-committee or the Secretary via the <a href="{{ route('contact') }}">Contact page</a>, quoting the event name and your bank reference.</p>
+            <p>To request an event refund, contact the organising sub-committee or the Secretary via the <a href="{{ route('contact') }}">Contact page</a>, quoting the event name and your booking or bank reference.</p>
 
             <h2>3. Donations</h2>
             <p>Donations to the Scholarship, Building &amp; Development, General or Welfare Funds are, in general, <strong>non-refundable</strong>, as they are often applied to a specific project or student soon after they are received.</p>
@@ -48,7 +48,7 @@
             </ul>
 
             <h2>4. How refunds are paid</h2>
-            <p>Because all payments to the Association are received by direct bank transfer, all refunds are returned the same way &mdash; by bank transfer to the account the payment was made from (or another account you nominate in writing). Refunds are normally processed within 14 working days of a refund request being approved by the Committee. No fee or deduction is applied to a refund beyond the non-recoverable costs described in Section 2.</p>
+            <p>Payments received by bank transfer are refunded by bank transfer to the account the payment was made from (or another account you nominate in writing). Tickets paid for by card online are refunded to the same card. Refunds are normally processed within 14 working days of a refund request being approved by the Committee. No fee or deduction is applied to a refund beyond the non-recoverable costs described in Section 2.</p>
 
             <h2>5. How to request a refund</h2>
             <p>To request a refund of any kind, please contact the Secretary through our <a href="{{ route('contact') }}">Contact page</a> or by emailing <a href="mailto:{{ $c['email'] }}">{{ $c['email'] }}</a>, including:</p>

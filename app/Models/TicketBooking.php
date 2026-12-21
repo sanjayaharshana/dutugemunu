@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * A seat reservation for a ticketed event, made online or entered by an admin.
  *
- * Pending bookings hold their seats until an admin confirms payment or cancels them.
- * When online payment is added, the payment callback should call markAsPaid().
+ * Pending bookings hold their seats until an admin confirms payment or cancels them, except
+ * online bookings made while card payment is offered: those are released when hold_expires_at
+ * passes unpaid. Card payments confirm bookings automatically: see App\Support\TicketCheckout.
  *
  * seat_details keeps what was bought at the time (seat, class name, price), so later
  * price or seat-map changes never alter an existing booking.
@@ -33,15 +34,18 @@ class TicketBooking extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     public const STATUSES = [
-        self::STATUS_PENDING   => 'Pending payment',
+        self::STATUS_PENDING => 'Pending payment',
         self::STATUS_CONFIRMED => 'Paid & confirmed',
         self::STATUS_CANCELLED => 'Cancelled',
     ];
 
+    /** Minutes an online buyer has to pay by card before the seats go back on sale. */
+    public const HOLD_MINUTES = 20;
+
     public const PAYMENT_METHODS = [
-        'cash'          => 'Cash',
+        'cash' => 'Cash',
         'bank_transfer' => 'Bank transfer',
-        'online'        => 'Online payment',
+        'online' => 'Online payment',
         'complimentary' => 'Complimentary',
     ];
 
@@ -55,6 +59,7 @@ class TicketBooking extends Model
         'seat_count',
         'total_amount',
         'status',
+        'hold_expires_at',
         'source',
         'payment_method',
         'payment_reference',
@@ -67,9 +72,10 @@ class TicketBooking extends Model
     {
         return [
             'seat_details' => 'array',
-            'seat_count'   => 'integer',
+            'seat_count' => 'integer',
             'total_amount' => 'integer',
-            'paid_at'      => 'datetime',
+            'hold_expires_at' => 'datetime',
+            'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }
@@ -114,6 +120,16 @@ class TicketBooking extends Model
     }
 
     /**
+     * Card payment attempts, oldest first.
+     *
+     * @return HasMany<TicketPayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(TicketPayment::class)->orderBy('id');
+    }
+
+    /**
      * Bookings that still hold their seats.
      *
      * @param  Builder<TicketBooking>  $query
@@ -136,6 +152,25 @@ class TicketBooking extends Model
     public function isCancelled(): bool
     {
         return $this->status === self::STATUS_CANCELLED;
+    }
+
+    /** Whether the seats are only held for a while, until the booking is paid. */
+    public function isOnHold(): bool
+    {
+        return $this->isPending() && $this->hold_expires_at !== null;
+    }
+
+    /** Whether the time to pay has run out (the seats may not have been released yet). */
+    public function isHoldExpired(): bool
+    {
+        return $this->isOnHold() && $this->hold_expires_at->isPast();
+    }
+
+    /** Whether the booking was cancelled because it was not paid in time. */
+    public function wasReleasedUnpaid(): bool
+    {
+        return $this->isCancelled() && $this->hold_expires_at !== null
+            && $this->cancelled_at !== null && $this->cancelled_at->gte($this->hold_expires_at);
     }
 
     public function statusLabel(): string
@@ -171,13 +206,13 @@ class TicketBooking extends Model
             $class = $classes->get($id);
 
             $groups[$id] ??= [
-                'label'    => $class?->displayName() ?? ($seat['class'] ?? 'Seats'),
-                'name'     => $class?->name ?? ($seat['class'] ?? 'Seats'),
-                'tone'     => $class?->tone ?? 'gold',
-                'sort'     => $class?->sort ?? PHP_INT_MAX,
-                'codes'    => [],
-                'count'    => 0,
-                'price'    => (int) $seat['price'],
+                'label' => $class?->displayName() ?? ($seat['class'] ?? 'Seats'),
+                'name' => $class?->name ?? ($seat['class'] ?? 'Seats'),
+                'tone' => $class?->tone ?? 'gold',
+                'sort' => $class?->sort ?? PHP_INT_MAX,
+                'codes' => [],
+                'count' => 0,
+                'price' => (int) $seat['price'],
                 'subtotal' => 0,
             ];
 
@@ -194,10 +229,10 @@ class TicketBooking extends Model
     public function markAsPaid(string $paymentMethod, ?string $paymentReference = null): void
     {
         $this->update([
-            'status'            => self::STATUS_CONFIRMED,
-            'payment_method'    => $paymentMethod,
+            'status' => self::STATUS_CONFIRMED,
+            'payment_method' => $paymentMethod,
             'payment_reference' => $paymentReference,
-            'paid_at'           => $this->paid_at ?? now(),
+            'paid_at' => $this->paid_at ?? now(),
         ]);
     }
 
@@ -234,9 +269,9 @@ class TicketBooking extends Model
 
             $this->update([
                 'seat_details' => $remaining,
-                'seat_count'   => count($remaining),
+                'seat_count' => count($remaining),
                 'total_amount' => array_sum(array_column($remaining, 'price')),
-                'notes'        => trim(($this->notes ?? '')."\n".$note),
+                'notes' => trim(($this->notes ?? '')."\n".$note),
             ]);
         });
 
@@ -250,7 +285,7 @@ class TicketBooking extends Model
             $this->heldSeats()->delete();
 
             $this->update([
-                'status'       => self::STATUS_CANCELLED,
+                'status' => self::STATUS_CANCELLED,
                 'cancelled_at' => now(),
             ]);
         });

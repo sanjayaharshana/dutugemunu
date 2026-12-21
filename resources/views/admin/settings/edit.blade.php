@@ -10,10 +10,24 @@
 @php($dn = fn ($k, $d = '') => old("donations.$k", data_get($donations, $k, $d)))
 
 @section('content')
-    <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data">
+    {{-- One form for every tab, so nothing typed is lost when switching. Tab keys match the field names (contact[email] is on "contact"). --}}
+    <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" data-settings-tabs>
         @csrf @method('PUT')
 
-        <div class="panel">
+        <nav class="tk-tabs tk-tabs--event tk-tabs--settings" aria-label="Settings sections">
+            @foreach ([
+                'general' => 'General',
+                'contact' => 'Contact',
+                'social' => 'Social links',
+                'stats' => 'Headline stats',
+                'message' => 'Home page message',
+                'donations' => 'Funds & donations',
+            ] as $key => $label)
+                <a href="#{{ $key }}" data-tab="{{ $key }}" @class(['is-active' => $loop->first, 'has-error' => $errors->has("$key.*")])>{{ $label }}@if ($errors->has("$key.*"))<span>— needs fixing</span>@endif</a>
+            @endforeach
+        </nav>
+
+        <div class="panel" data-tab-panel="general">
             <h2>General</h2>
             <div class="form-grid">
                 <div class="field field--full">
@@ -30,7 +44,7 @@
             </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-tab-panel="contact">
             <h2>Contact</h2>
             <div class="form-grid">
                 <div class="field field--full"><label>Address</label><input type="text" name="contact[address]" value="{{ $c('address') }}"></div>
@@ -40,7 +54,7 @@
             </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-tab-panel="social">
             <h2>Social links</h2>
             <div class="form-grid">
                 <div class="field"><label>Facebook</label><input type="url" name="social[facebook]" value="{{ $s('facebook') }}"></div>
@@ -50,7 +64,7 @@
             </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-tab-panel="stats">
             <h2>Headline stats <span class="hint muted">(the four figures on the maroon band)</span></h2>
             <div class="form-grid">
                 @for ($i = 0; $i < 4; $i++)
@@ -65,7 +79,7 @@
             </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-tab-panel="message">
             <h2>Home page message</h2>
             <div class="form-grid">
                 <div class="field"><label>Name</label><input type="text" name="message[name]" value="{{ $m('name') }}"></div>
@@ -85,7 +99,7 @@
             </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-tab-panel="donations">
             <h2>Current Funds <span class="hint muted">(shown on the member dashboard's "Current Funds" tab)</span></h2>
             <p class="muted">
                 The total balance and fund breakdown are now calculated automatically from every addition and
@@ -95,7 +109,7 @@
             <a href="{{ route('admin.funds.index') }}" class="btn btn--ghost btn--sm">Manage fund transactions →</a>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-tab-panel="donations">
             <h2>Donations <span class="hint muted">(shown on the member dashboard's "Donations" tab)</span></h2>
             <div class="form-grid">
                 <div class="field field--full">
@@ -114,3 +128,47 @@
         </div>
     </form>
 @endsection
+
+@push('scripts')
+    <script>
+        (function () {
+            var form = document.querySelector('[data-settings-tabs]');
+            var tabs = Array.prototype.slice.call(form.querySelectorAll('[data-tab]'));
+            var panels = Array.prototype.slice.call(form.querySelectorAll('[data-tab-panel]'));
+            var action = form.getAttribute('action');
+
+            var open = function (key) {
+                tabs.forEach(function (tab) {
+                    var active = tab.getAttribute('data-tab') === key;
+                    tab.classList.toggle('is-active', active);
+                    if (active) { tab.setAttribute('aria-current', 'true'); } else { tab.removeAttribute('aria-current'); }
+                });
+                panels.forEach(function (panel) { panel.hidden = panel.getAttribute('data-tab-panel') !== key; });
+                // The browser keeps this #tab through the redirect after saving, so the same tab opens again.
+                form.setAttribute('action', action + '#' + key);
+            };
+
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    open(tab.getAttribute('data-tab'));
+                    history.replaceState(null, '', tab.getAttribute('href'));
+                });
+            });
+
+            // The browser cannot point at an invalid field on a hidden tab, so open its tab first.
+            var opened = false;
+            form.addEventListener('invalid', function (event) {
+                if (opened) return;
+                opened = true;
+                setTimeout(function () { opened = false; });
+                open(event.target.closest('[data-tab-panel]').getAttribute('data-tab-panel'));
+            }, true);
+
+            var start = form.querySelector('[data-tab].has-error')
+                || tabs.find(function (tab) { return tab.getAttribute('href') === location.hash; })
+                || tabs[0];
+            open(start.getAttribute('data-tab'));
+        })();
+    </script>
+@endpush

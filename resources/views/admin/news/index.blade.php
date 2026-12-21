@@ -24,7 +24,7 @@
                             <td>@if ($a->tag)<span class="pill">{{ $a->tag }}</span>@endif</td>
                             <td>
                                 @if ($a->published_at && $a->published_at->isPast())
-                                    <span class="pill">Live</span>
+                                    <span class="pill pill--ok">Live</span>
                                 @else
                                     <span class="pill pill--muted">{{ $a->published_at ? 'Scheduled' : 'Draft' }}</span>
                                 @endif

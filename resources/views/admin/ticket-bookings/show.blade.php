@@ -19,8 +19,12 @@
                     <span @class(['pill', 'pill--ok' => $booking->isConfirmed(), 'pill--warn' => $booking->isPending(), 'pill--muted' => $booking->isCancelled()])>{{ $booking->statusLabel() }}</span>
                 </div>
 
-                @if ($booking->isCancelled())
+                @if ($booking->wasReleasedUnpaid())
+                    <p class="muted">Released automatically {{ $booking->cancelled_at?->timezone($tz)->format('j M Y, g:ia') }}: not paid by card within {{ \App\Models\TicketBooking::HOLD_MINUTES }} minutes. The seats may have been booked again by someone else.</p>
+                @elseif ($booking->isCancelled())
                     <p class="muted">Cancelled {{ $booking->cancelled_at?->timezone($tz)->format('j M Y, g:ia') }} — these seats were released and may have been booked again by someone else.</p>
+                @elseif ($booking->isOnHold())
+                    <p class="muted">Booked online: the seats go back on sale at {{ $booking->hold_expires_at->timezone($tz)->format('g:ia') }} unless the customer pays by card before then. Marking it as paid keeps them.</p>
                 @endif
 
                 <div class="table-scroll">
@@ -31,8 +35,8 @@
                             <tr>
                                 <td><i class="tk-swatch tk-swatch--{{ $group['tone'] }}"></i><strong>{{ $group['name'] }}</strong></td>
                                 <td class="tk-seats">{{ implode(', ', $group['codes']) }}</td>
-                                <td>{{ $group['count'] }} × {{ \App\Support\Money::format($group['price']) }}</td>
-                                <td>{{ \App\Support\Money::format($group['subtotal']) }}</td>
+                                <td class="nowrap">{{ $group['count'] }} × {{ \App\Support\Money::format($group['price']) }}</td>
+                                <td class="nowrap">{{ \App\Support\Money::format($group['subtotal']) }}</td>
                             </tr>
                         @endforeach
                         </tbody>
@@ -51,6 +55,42 @@
                     </p>
                 @endif
             </div>
+
+            @if ($payments->isNotEmpty())
+                <div class="panel">
+                    <h2>Card payments</h2>
+                    @if ($payments->contains->isUnapplied())
+                        <p class="amt-bad">A card payment was received that is not paying for this booking — it was cancelled, changed or already paid. Refund it in the bank's merchant portal, or sort it out with the customer.</p>
+                    @endif
+                    <div class="table-scroll">
+                        <table class="table">
+                            <thead><tr><th>Bank order ID</th><th>Started</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+                            <tbody>
+                            @foreach ($payments as $payment)
+                                <tr>
+                                    <td>
+                                        <strong>{{ $payment->order_id }}</strong>
+                                        @if ($payment->receipt)<br><small class="muted">Receipt {{ $payment->receipt }}</small>@endif
+                                    </td>
+                                    <td class="muted nowrap">{{ $payment->created_at->timezone($tz)->format('j M, g:ia') }}</td>
+                                    <td class="nowrap">{{ \App\Support\Money::format($payment->amount) }}</td>
+                                    <td>
+                                        <span @class(['pill', 'pill--danger' => $payment->isUnapplied(), 'pill--ok' => $payment->isPaid() && ! $payment->isUnapplied(), 'pill--muted' => ! $payment->isPaid()])>{{ $payment->statusLabel() }}{{ $payment->isUnapplied() ? ' — needs attention' : '' }}</span>
+                                        @if ($payment->gateway_status)<br><small class="muted">Bank: {{ $payment->gateway_status }}</small>@endif
+                                    </td>
+                                    <td>
+                                        <form method="POST" action="{{ route('admin.ticket-bookings.payments.check', [$booking, $payment]) }}">
+                                            @csrf
+                                            <button class="btn btn--ghost btn--sm" title="Ask the bank what happened to this payment">Check with bank</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            @endif
 
             <div class="panel">
                 <h2>Buyer</h2>
@@ -105,7 +145,7 @@
                                 <label for="payment_reference">Receipt / reference no. <span class="hint">(optional)</span></label>
                                 <input type="text" id="payment_reference" name="payment_reference" value="{{ old('payment_reference') }}" maxlength="100">
                             </div>
-                            <button class="btn btn--primary" style="width:100%;justify-content:center">
+                            <button class="btn btn--primary btn--block">
                                 Mark paid — {{ \App\Support\Money::format($booking->total_amount) }}
                             </button>
                         </form>

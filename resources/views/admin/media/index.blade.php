@@ -27,16 +27,16 @@
                                 <td><img src="{{ asset($item->path) }}" class="thumb thumb--wide" alt=""></td>
                                 <form method="POST" action="{{ route('admin.media.update', $item) }}" id="m{{ $item->id }}">@csrf @method('PUT')</form>
                                 @if ($withCaption)
-                                    <td><input form="m{{ $item->id }}" type="text" name="caption" value="{{ $item->caption }}" style="width:100%;padding:.4rem .5rem;border:1px solid #d3cabb;border-radius:5px"></td>
+                                    <td><input form="m{{ $item->id }}" type="text" name="caption" value="{{ $item->caption }}" class="input" aria-label="Caption"></td>
                                     <td>
-                                        <select form="m{{ $item->id }}" name="size_class" style="padding:.4rem;border:1px solid #d3cabb;border-radius:5px">
+                                        <select form="m{{ $item->id }}" name="size_class" class="input" aria-label="Size">
                                             <option value="" @selected(!$item->size_class)>Normal</option>
                                             <option value="wide" @selected($item->size_class === 'wide')>Wide</option>
                                             <option value="tall" @selected($item->size_class === 'tall')>Tall</option>
                                         </select>
                                     </td>
                                 @endif
-                                <td><input form="m{{ $item->id }}" type="number" name="sort" value="{{ $item->sort }}" min="0" style="width:64px;padding:.4rem;border:1px solid #d3cabb;border-radius:5px"></td>
+                                <td><input form="m{{ $item->id }}" type="number" name="sort" value="{{ $item->sort }}" min="0" class="input" aria-label="Order" style="width:84px"></td>
                                 <td>
                                     <div class="row-actions">
                                         <button form="m{{ $item->id }}" class="btn btn--ghost btn--sm">Save</button>
@@ -53,16 +53,15 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('admin.media.store') }}" enctype="multipart/form-data" class="mt"
-                  style="display:flex;gap:.7rem;flex-wrap:wrap;align-items:flex-end">
+            <form method="POST" action="{{ route('admin.media.store') }}" enctype="multipart/form-data" class="upload-row">
                 @csrf
                 <input type="hidden" name="collection" value="{{ $collection }}">
-                <div class="field" style="margin:0">
+                <div class="field">
                     <label>Add an image</label>
                     <input type="file" name="image" accept="image/*" required>
                 </div>
                 @if ($withCaption)
-                    <div class="field" style="margin:0">
+                    <div class="field">
                         <label>Caption</label>
                         <input type="text" name="caption">
                     </div>

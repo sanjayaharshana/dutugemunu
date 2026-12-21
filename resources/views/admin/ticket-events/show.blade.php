@@ -18,6 +18,17 @@
         }
     @endphp
 
+    @if ($unapplied->isNotEmpty())
+        <div class="flash flash--err">
+            Card payments that need attention (received, but the booking was cancelled, changed or already paid):
+            <ul>
+                @foreach ($unapplied as $payment)
+                    <li><a href="{{ route('admin.ticket-bookings.show', $payment->booking) }}">{{ $payment->booking->reference }}</a> — {{ $payment->booking->customer_name }}, {{ \App\Support\Money::format($payment->amount) }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     @if ($totals['capacity'] === 0)
         <div class="panel">
             <h2>This event has no seats yet</h2>
@@ -32,10 +43,10 @@
             <div class="stat"><b title="{{ \App\Support\Money::format($totals['collected']) }}">{{ \App\Support\Money::abbreviate($totals['collected']) }}</b><span>Collected</span></div>
         </div>
 
-        <div class="panel mt">
+        <div class="panel">
             <div class="panel__head"><h2>By ticket class</h2></div>
             <div class="table-scroll">
-                <table class="table">
+                <table class="table table--figures">
                     <thead>
                         <tr><th>Class</th><th>Price</th><th>Seats</th><th>Sold</th><th>Reserved</th><th>Available</th><th>Filled</th><th>Collected</th><th>Outstanding</th></tr>
                     </thead>
@@ -103,7 +114,7 @@
                         @php $codes = $b->seatCodes(); @endphp
                         <tr>
                             <td><a href="{{ route('admin.ticket-bookings.show', $b) }}"><strong class="tk-ref">{{ $b->reference }}</strong></a></td>
-                            <td class="muted">
+                            <td class="muted nowrap">
                                 {{ $b->created_at->timezone(\App\Models\TicketEvent::timezone())->format('j M, g:ia') }}
                                 <br><small>{{ $b->source === 'admin' ? 'Added by admin' : 'Online' }}</small>
                             </td>
@@ -119,7 +130,7 @@
                                 <span class="tk-seats">{{ implode(', ', array_slice($codes, 0, 6)) }}</span>
                                 @if (count($codes) > 6)<span class="muted"> +{{ count($codes) - 6 }} more</span>@endif
                             </td>
-                            <td>{{ \App\Support\Money::format($b->total_amount) }}</td>
+                            <td class="nowrap">{{ \App\Support\Money::format($b->total_amount) }}</td>
                             <td>
                                 <span @class(['pill', 'pill--ok' => $b->isConfirmed(), 'pill--warn' => $b->isPending(), 'pill--muted' => $b->isCancelled()])>{{ $b->statusLabel() }}</span>
                                 @if ($b->isConfirmed() && $b->payment_method)

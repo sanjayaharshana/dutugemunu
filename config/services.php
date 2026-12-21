@@ -35,4 +35,23 @@ return [
         ],
     ],
 
+    // Card payments for event tickets: the Bank of Ceylon IPG (Mastercard Payment Gateway Services) account.
+    // Card payment is offered only once url, merchant_id, api_password and the reCAPTCHA keys are all set,
+    // and only to signed-in admins while merchant_id is a test account (starts with TEST).
+    'mastercard' => [
+        'url' => env('MASTERCARD_GATEWAY_URL'),
+        'merchant_id' => env('MASTERCARD_MERCHANT_ID'),
+        'api_password' => env('MASTERCARD_API_PASSWORD'),
+        'api_version' => env('MASTERCARD_API_VERSION', '100'),
+        'currency' => env('MASTERCARD_CURRENCY', 'LKR'),
+        'merchant_name' => env('MASTERCARD_MERCHANT_NAME'),
+        'webhook_secret' => env('MASTERCARD_WEBHOOK_SECRET'),
+    ],
+
+    // Google reCAPTCHA v2 ("I'm not a robot" tick box), which the bank requires before its payment page.
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY'),
+        'secret_key' => env('RECAPTCHA_SECRET_KEY'),
+    ],
+
 ];

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TicketBooking;
 use App\Models\TicketBookingSeat;
 use App\Models\TicketEvent;
+use App\Models\TicketPayment;
 use App\Support\HandlesUploads;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,9 +38,9 @@ class TicketEventController extends Controller
             ->pluck('total', 'ticket_event_id');
 
         $stats = $events->mapWithKeys(fn (TicketEvent $event) => [$event->id => [
-            'capacity'  => $event->seats()->count(),
-            'sold'      => (int) ($held->get($event->id)?->firstWhere('status', TicketBooking::STATUS_CONFIRMED)?->seats ?? 0),
-            'reserved'  => (int) ($held->get($event->id)?->firstWhere('status', TicketBooking::STATUS_PENDING)?->seats ?? 0),
+            'capacity' => $event->seats()->count(),
+            'sold' => (int) ($held->get($event->id)?->firstWhere('status', TicketBooking::STATUS_CONFIRMED)?->seats ?? 0),
+            'reserved' => (int) ($held->get($event->id)?->firstWhere('status', TicketBooking::STATUS_PENDING)?->seats ?? 0),
             'collected' => (int) ($collected[$event->id] ?? 0),
         ]]);
 
@@ -50,10 +51,10 @@ class TicketEventController extends Controller
     {
         return view('admin.ticket-events.form', [
             'event' => new TicketEvent([
-                'starts_at'             => now(TicketEvent::timezone())->addWeeks(2)->setTime(18, 30)->utc(),
-                'booking_open'          => true,
+                'starts_at' => now(TicketEvent::timezone())->addWeeks(2)->setTime(18, 30)->utc(),
+                'booking_open' => true,
                 'max_seats_per_booking' => 10,
-                'reference_prefix'      => 'TK',
+                'reference_prefix' => 'TK',
             ]),
             'copyFrom' => TicketEvent::has('sections')->orderByDesc('starts_at')->get(),
         ]);
@@ -99,12 +100,13 @@ class TicketEventController extends Controller
             ->withQueryString();
 
         return view('admin.ticket-events.show', [
-            'event'        => $event->load('classes'),
-            'bookings'     => $bookings,
-            'status'       => $status,
-            'search'       => $search,
-            'classStats'   => $this->classStats($event),
+            'event' => $event->load('classes'),
+            'bookings' => $bookings,
+            'status' => $status,
+            'search' => $search,
+            'classStats' => $this->classStats($event),
             'statusCounts' => $event->bookings()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'unapplied' => TicketPayment::unapplied()->whereRelation('booking', 'ticket_event_id', $event->id)->with('booking')->get(),
         ]);
     }
 
@@ -136,33 +138,33 @@ class TicketEventController extends Controller
     protected function validated(Request $request, ?TicketEvent $event = null): array
     {
         $request->merge([
-            'slug'             => Str::slug((string) $request->input('slug')),
+            'slug' => Str::slug((string) $request->input('slug')),
             'reference_prefix' => strtoupper((string) $request->input('reference_prefix')),
         ]);
 
         $data = $request->validate([
-            'title'                 => ['required', 'string', 'max:160'],
-            'subtitle'              => ['nullable', 'string', 'max:160'],
-            'slug'                  => ['required', 'string', 'max:80', 'regex:/^[a-z0-9-]+$/', Rule::notIn(['booking']), Rule::unique('ticket_events', 'slug')->ignore($event)],
-            'kind'                  => ['nullable', 'string', 'max:120'],
-            'tagline'               => ['nullable', 'string', 'max:200'],
-            'description'           => ['nullable', 'string', 'max:2000'],
-            'starts_at'             => ['required', 'date'],
-            'date_label'            => ['nullable', 'string', 'max:120'],
-            'venue'                 => ['required', 'string', 'max:200'],
-            'venue_note'            => ['nullable', 'string', 'max:200'],
-            'hotlines'              => ['nullable', 'string', 'max:300'],
-            'poster'                => ['nullable', 'image', 'max:5120'],
-            'remove_poster'         => ['nullable', 'boolean'],
+            'title' => ['required', 'string', 'max:160'],
+            'subtitle' => ['nullable', 'string', 'max:160'],
+            'slug' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9-]+$/', Rule::notIn(['booking']), Rule::unique('ticket_events', 'slug')->ignore($event)],
+            'kind' => ['nullable', 'string', 'max:120'],
+            'tagline' => ['nullable', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'starts_at' => ['required', 'date'],
+            'date_label' => ['nullable', 'string', 'max:120'],
+            'venue' => ['required', 'string', 'max:200'],
+            'venue_note' => ['nullable', 'string', 'max:200'],
+            'hotlines' => ['nullable', 'string', 'max:300'],
+            'poster' => ['nullable', 'image', 'max:5120'],
+            'remove_poster' => ['nullable', 'boolean'],
             'max_seats_per_booking' => ['required', 'integer', 'min:1', 'max:100'],
-            'reference_prefix'      => ['required', 'regex:/^[A-Z]{1,4}$/'],
-            'copy_layout_from'      => ['nullable', 'integer', 'exists:ticket_events,id'],
+            'reference_prefix' => ['required', 'regex:/^[A-Z]{1,4}$/'],
+            'copy_layout_from' => ['nullable', 'integer', 'exists:ticket_events,id'],
         ], [
-            'slug.regex'             => 'The web address may only use lowercase letters, numbers and dashes.',
+            'slug.regex' => 'The web address may only use lowercase letters, numbers and dashes.',
             'reference_prefix.regex' => 'The booking reference prefix must be 1–4 letters, e.g. OH.',
         ], [
-            'slug'             => 'web address',
-            'starts_at'        => 'date and time',
+            'slug' => 'web address',
+            'starts_at' => 'date and time',
             'reference_prefix' => 'booking reference prefix',
         ]);
 
@@ -205,7 +207,7 @@ class TicketEventController extends Controller
 
         $to->update([
             'blocked_seats' => $from->blocked_seats,
-            'hidden_seats'  => $from->hidden_seats,
+            'hidden_seats' => $from->hidden_seats,
         ]);
     }
 
@@ -231,14 +233,14 @@ class TicketEventController extends Controller
             $total = $capacity[$class->id] ?? 0;
 
             return [
-                'label'       => $class->name,
-                'tone'        => $class->tone,
-                'price'       => $class->price,
-                'capacity'    => $total,
-                'sold'        => (int) $sold->sum('seats'),
-                'reserved'    => (int) $reserved->sum('seats'),
-                'available'   => max(0, $total - (int) $rows->sum('seats')),
-                'collected'   => (int) $sold->where('payment_method', '!=', 'complimentary')->sum('amount'),
+                'label' => $class->name,
+                'tone' => $class->tone,
+                'price' => $class->price,
+                'capacity' => $total,
+                'sold' => (int) $sold->sum('seats'),
+                'reserved' => (int) $reserved->sum('seats'),
+                'available' => max(0, $total - (int) $rows->sum('seats')),
+                'collected' => (int) $sold->where('payment_method', '!=', 'complimentary')->sum('amount'),
                 'outstanding' => (int) $reserved->sum('amount'),
             ];
         })->all();
