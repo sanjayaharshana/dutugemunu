@@ -2199,6 +2199,9 @@ body.nav-open .nav-toggle span::after  { transform: translateY(-6px) rotate(-45d
 .ticket__next .tk-email { margin-bottom: 0.9rem; }
 .ticket__next .tk-email input { background: #fff; }
 .tk-field-error { margin: 0.35rem 0 0; color: #b3261e; font-size: 0.88rem; font-weight: 600; }
+.tk-details input[aria-invalid="true"],
+.tk-details input:user-invalid,
+.tk-email input[aria-invalid="true"] { border-color: #b3261e; box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.12); }
 .tk-confirm__hello .tk-emailed { margin-top: 0.6rem; color: #2f7d4f; font-weight: 600; }
 .ticket__next .tk-test { padding: 0.6rem 0.8rem; border: 1px dashed var(--maroon); border-radius: 6px; color: var(--maroon); font-weight: 600; }
 .pay-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }

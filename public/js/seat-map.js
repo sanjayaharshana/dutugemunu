@@ -138,8 +138,17 @@
             all('[data-summary-count]').forEach(function (n) {
                 n.textContent = seats.length === 1 ? '1 seat' : seats.length + ' seats';
             });
+            // e.g. the admin's "Add booking" button, which opens the form for the chosen seats.
+            all('[data-needs-seats]').forEach(function (button) { button.disabled = seats.length === 0; });
             updateBar(seats.length);
         };
+
+        all('[data-clear-seats]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                selected().forEach(function (input) { input.checked = false; });
+                render();
+            });
+        });
 
         map.addEventListener('change', function (e) {
             var input = e.target;
@@ -209,6 +218,51 @@
             };
             setInterval(refresh, 20000);
             document.addEventListener('visibilitychange', refresh);
+        }
+
+        // The phone rule sits in the field's pattern, so a mistyped number is caught here, without
+        // reloading the page. Say what is wrong instead of the browser's "match the requested format".
+        var phone = el('#phone[pattern]');
+        if (phone) {
+            phone.addEventListener('invalid', function () {
+                if (phone.validity.patternMismatch) {
+                    phone.setCustomValidity(phone.getAttribute('data-invalid-message') || '');
+                }
+            });
+        }
+
+        // Once a field is changed, its earlier error no longer applies.
+        form.addEventListener('input', function (e) {
+            var field = e.target;
+            if (field.setCustomValidity) field.setCustomValidity('');
+            if (field.getAttribute('aria-invalid') === 'true') {
+                var message = document.getElementById(field.getAttribute('aria-describedby') || '');
+                if (message) message.hidden = true;
+                field.removeAttribute('aria-invalid');
+                field.removeAttribute('aria-describedby');
+            }
+        });
+
+        // When the server turned the details down, the page reloads at the top: go straight back to
+        // the field to fix. Again once images have loaded and moved it, unless the visitor scrolled.
+        var rejected = el('.tk-details [aria-invalid="true"]');
+        if (rejected) {
+            var visitorMoved = false;
+            var showRejected = function () {
+                var root = document.documentElement;
+                var smooth = root.style.scrollBehavior;
+                root.style.scrollBehavior = 'auto';
+                rejected.scrollIntoView({ block: 'center' });
+                root.style.scrollBehavior = smooth;
+            };
+            ['wheel', 'touchmove', 'keydown'].forEach(function (type) {
+                window.addEventListener(type, function () { visitorMoved = true; }, { once: true, passive: true });
+            });
+            showRejected();
+            rejected.focus({ preventScroll: true });
+            window.addEventListener('load', function () {
+                if (!visitorMoved) showRejected();
+            });
         }
 
         render();

@@ -235,5 +235,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/seat-map.js') }}" defer></script>
+    <script src="{{ asset('js/seat-map.js') }}?v={{ filemtime(public_path('js/seat-map.js')) }}" defer></script>
 @endpush

@@ -281,6 +281,19 @@ class TicketBooking extends Model
     }
 
     /** Cancel the booking and put its seats back on sale. */
+    /**
+     * Remove the booking for good, with its seat holds and card payment records (e.g. a test or
+     * duplicate booking). Check TicketCheckout::whyNotDeletable() first.
+     */
+    public function deleteForGood(): void
+    {
+        DB::transaction(function () {
+            $this->heldSeats()->delete();
+            $this->payments()->delete();
+            $this->delete();
+        });
+    }
+
     public function cancel(): void
     {
         DB::transaction(function () {

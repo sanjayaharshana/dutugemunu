@@ -143,6 +143,33 @@
         document.addEventListener('keydown', function (event) { if (event.key === 'Escape') set(false); });
     })();
 
+    // Modal windows are <dialog class="modal"> elements: [data-modal-open="its id"] opens one,
+    // [data-modal-close], Escape or a click outside it closes it, and [data-modal-autoopen] opens
+    // it straight away (e.g. to show what to fix after saving failed).
+    (function () {
+        var pressedOn = null;
+        document.addEventListener('pointerdown', function (event) { pressedOn = event.target; });
+        document.addEventListener('click', function (event) {
+            var opener = event.target.closest('[data-modal-open]');
+            if (opener) {
+                var dialog = document.getElementById(opener.getAttribute('data-modal-open'));
+                if (dialog && !dialog.open) {
+                    event.preventDefault();
+                    dialog.showModal();
+                }
+                return;
+            }
+            var closer = event.target.closest('[data-modal-close]');
+            if (closer && closer.closest('dialog')) {
+                closer.closest('dialog').close();
+                return;
+            }
+            // A click on the dimmed backdrop lands on the <dialog> itself (its content fills it).
+            if (event.target.matches('dialog.modal') && pressedOn === event.target) event.target.close();
+        });
+        document.querySelectorAll('dialog.modal[data-modal-autoopen]').forEach(function (dialog) { dialog.showModal(); });
+    })();
+
     // The account menu closes on Escape or a click anywhere else.
     (function () {
         var account = document.querySelector('[data-account]');

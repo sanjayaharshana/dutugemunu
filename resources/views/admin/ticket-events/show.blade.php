@@ -94,11 +94,18 @@
                     </a>
                 @endforeach
             </nav>
-            <form method="GET" action="{{ route('admin.ticket-events.show', $event) }}" class="tk-search">
-                @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
-                <input type="search" name="q" value="{{ $search }}" placeholder="Reference, name or phone" aria-label="Search bookings">
-                <button class="btn btn--ghost btn--sm">Search</button>
-            </form>
+            <div class="tk-filter__tools">
+                <form method="GET" action="{{ route('admin.ticket-events.show', $event) }}" class="tk-search">
+                    @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
+                    <input type="search" name="q" value="{{ $search }}" placeholder="Reference, name or phone" aria-label="Search bookings">
+                    <button class="btn btn--ghost btn--sm">Search</button>
+                </form>
+                @if ($statusCounts->sum() > 0)
+                    <button type="button" class="btn btn--danger btn--sm" data-modal-open="clear-bookings">
+                        @include('admin._icon', ['name' => 'trash']) Clear bookings
+                    </button>
+                @endif
+            </div>
         </div>
 
         @if ($bookings->isEmpty())
@@ -162,4 +169,78 @@
             @endif
         @endif
     </div>
+
+    @if ($statusCounts->sum() > 0)
+        @php
+            $clearCounts = [
+                'cancelled' => (int) ($statusCounts['cancelled'] ?? 0),
+                'pending' => (int) ($statusCounts['pending'] ?? 0),
+                'all' => (int) $statusCounts->sum(),
+            ];
+            $paidCount = (int) ($statusCounts['confirmed'] ?? 0);
+            $clearScope = old('scope', collect($clearCounts)->filter()->keys()->first());
+        @endphp
+        <dialog class="modal modal--narrow" id="clear-bookings" aria-labelledby="clear-bookings-title"{{ $errors->hasAny(['scope', 'confirm']) ? ' data-modal-autoopen' : '' }}>
+            <form method="POST" action="{{ route('admin.ticket-events.bookings.clear', $event) }}" class="modal__box">
+                @csrf @method('DELETE')
+                <header class="modal__head">
+                    <div>
+                        <h2 id="clear-bookings-title">Clear bookings</h2>
+                        <p>Delete many bookings of this event at once, e.g. after testing. This cannot be undone.</p>
+                    </div>
+                    <button type="button" class="modal__close" data-modal-close aria-label="Close">&times;</button>
+                </header>
+
+                <div class="modal__body">
+                    @if ($errors->hasAny(['scope', 'confirm']))
+                        <div class="flash flash--err modal__errors" role="alert">
+                            <ul>@foreach ([...$errors->get('scope'), ...$errors->get('confirm')] as $e)<li>{{ $e }}</li>@endforeach</ul>
+                        </div>
+                    @endif
+
+                    <fieldset class="choice-list">
+                        <legend class="sr-only">Which bookings</legend>
+                        <label class="choice">
+                            <input type="radio" name="scope" value="cancelled" @checked($clearScope === 'cancelled') @disabled(! $clearCounts['cancelled'])>
+                            <span>
+                                <strong>Cancelled bookings</strong><em>{{ $clearCounts['cancelled'] }}</em>
+                                <small>They hold no seats: this only tidies the list.</small>
+                            </span>
+                        </label>
+                        <label class="choice">
+                            <input type="radio" name="scope" value="pending" @checked($clearScope === 'pending') @disabled(! $clearCounts['pending'])>
+                            <span>
+                                <strong>Unpaid bookings</strong><em>{{ $clearCounts['pending'] }}</em>
+                                <small>Waiting for payment. Their seats go back on sale.</small>
+                            </span>
+                        </label>
+                        <label class="choice">
+                            <input type="radio" name="scope" value="all" @checked($clearScope === 'all')>
+                            <span>
+                                <strong>All bookings</strong><em>{{ $clearCounts['all'] }}</em>
+                                <small>
+                                    Everything for this event; all its seats go back on sale.
+                                    @if ($paidCount)
+                                        <span class="amt-bad">Includes {{ $paidCount }} paid {{ Str::plural('booking', $paidCount) }}{{ $totals['collected'] ? ' ('.\App\Support\Money::format($totals['collected']).' collected)' : '' }}: nobody is refunded.</span>
+                                    @endif
+                                </small>
+                            </span>
+                        </label>
+                    </fieldset>
+
+                    <div class="field">
+                        <label for="clear_confirm">Type <strong>DELETE</strong> to confirm</label>
+                        <input type="text" id="clear_confirm" name="confirm" required autocomplete="off" spellcheck="false" placeholder="DELETE"
+                               pattern="\s*[Dd][Ee][Ll][Ee][Tt][Ee]\s*" title="Type DELETE">
+                        <span class="hint">Bookings whose customer is paying by card right now are skipped.</span>
+                    </div>
+                </div>
+
+                <footer class="modal__foot">
+                    <button type="button" class="btn btn--ghost" data-modal-close>Keep them</button>
+                    <button type="submit" class="btn btn--danger">@include('admin._icon', ['name' => 'trash']) Delete bookings</button>
+                </footer>
+            </form>
+        </dialog>
+    @endif
 @endsection

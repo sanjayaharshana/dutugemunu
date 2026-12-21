@@ -107,11 +107,13 @@
                 @endif
             </div>
         @else
-            @if ($errors->any())
+            {{-- Problems with the name, phone or email are shown at those fields instead. --}}
+            @php($seatErrors = collect($errors->getMessages())->except(['customer_name', 'phone', 'email'])->flatten())
+            @if ($seatErrors->isNotEmpty())
                 <div class="tk-errors" role="alert">
                     <strong>Please check the following:</strong>
                     <ul>
-                        @foreach ($errors->all() as $e)
+                        @foreach ($seatErrors as $e)
                             <li>{{ $e }}</li>
                         @endforeach
                     </ul>
@@ -167,15 +169,24 @@
 
                         <div class="field">
                             <label for="customer_name"><span lang="si">ඔබේ නම</span> (Your name)</label>
-                            <input type="text" id="customer_name" name="customer_name" value="{{ old('customer_name') }}" maxlength="160" autocomplete="name" required>
+                            <input type="text" id="customer_name" name="customer_name" value="{{ old('customer_name') }}" maxlength="160" autocomplete="name" required
+                                   @error('customer_name') aria-invalid="true" aria-describedby="customer_name_error" @enderror>
+                            @error('customer_name')<p class="tk-field-error" id="customer_name_error">{{ $message }}</p>@enderror
                         </div>
                         <div class="field">
                             <label for="phone"><span lang="si">දුරකථන අංකය</span> (Phone / WhatsApp)</label>
-                            <input type="tel" id="phone" name="phone" value="{{ old('phone') }}" maxlength="20" placeholder="e.g. 071 234 5678" autocomplete="tel" inputmode="tel" required>
+                            {{-- Same rule as the server, so a mistyped number is caught here without reloading the page. --}}
+                            <input type="tel" id="phone" name="phone" value="{{ old('phone') }}" maxlength="20" placeholder="e.g. 071 234 5678" autocomplete="tel" inputmode="tel" required
+                                   pattern="\+?[0-9][0-9\s\-]{8,18}"
+                                   data-invalid-message="කරුණාකර නිවැරදි දුරකථන අංකයක් ඇතුළත් කරන්න · Please enter a valid phone number, e.g. 071 234 5678."
+                                   @error('phone') aria-invalid="true" aria-describedby="phone_error" @enderror>
+                            @error('phone')<p class="tk-field-error" id="phone_error">{{ $message }}</p>@enderror
                         </div>
                         <div class="field">
                             <label for="email">Email <span class="tk-optional">(optional{{ $cardPayments ? ': we email your ticket here once paid' : '' }})</span></label>
-                            <input type="email" id="email" name="email" value="{{ old('email') }}" maxlength="160" autocomplete="email">
+                            <input type="email" id="email" name="email" value="{{ old('email') }}" maxlength="160" autocomplete="email"
+                                   @error('email') aria-invalid="true" aria-describedby="email_error" @enderror>
+                            @error('email')<p class="tk-field-error" id="email_error">{{ $message }}</p>@enderror
                         </div>
 
                         <button type="submit" class="btn btn--primary tk-submit" data-submit>
@@ -224,5 +235,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/seat-map.js') }}" defer></script>
+    <script src="{{ asset('js/seat-map.js') }}?v={{ filemtime(public_path('js/seat-map.js')) }}" defer></script>
 @endpush

@@ -27,9 +27,9 @@ function bookSeats(TicketEvent $event, array $seats, array $attributes = []): Ti
 {
     return (new TicketBooker($event))->book($seats, [
         'customer_name' => 'Kasun Perera',
-        'phone'         => '0712345678',
-        'status'        => TicketBooking::STATUS_PENDING,
-        'source'        => 'online',
+        'phone' => '0712345678',
+        'status' => TicketBooking::STATUS_PENDING,
+        'source' => 'online',
         ...$attributes,
     ]);
 }
@@ -66,10 +66,10 @@ test('draft events are hidden from visitors but previewable by admins', function
 
 test('a visitor can reserve seats and is sent to their booking page', function () {
     $response = $this->post(route('tickets.store', $this->event), [
-        'seats'         => ['VIP-1', 'VIP-2', 'BAL-5'],
+        'seats' => ['VIP-1', 'VIP-2', 'BAL-5'],
         'customer_name' => 'Nimali Silva',
-        'phone'         => '071 234 5678',
-        'email'         => 'nimali@example.com',
+        'phone' => '071 234 5678',
+        'email' => 'nimali@example.com',
     ]);
 
     $booking = TicketBooking::sole();
@@ -96,9 +96,9 @@ test('a seat that is already booked cannot be booked again', function () {
     bookSeats($this->event, ['VIP-3']);
 
     $this->from(route('tickets.show', $this->event))->post(route('tickets.store', $this->event), [
-        'seats'         => ['VIP-3', 'VIP-4'],
+        'seats' => ['VIP-3', 'VIP-4'],
         'customer_name' => 'Second Person',
-        'phone'         => '0771234567',
+        'phone' => '0771234567',
     ])->assertSessionHasErrors('seats');
 
     expect(TicketBooking::count())->toBe(1)
@@ -123,19 +123,19 @@ test('the database refuses a second hold on the same seat of an event', function
 
 test('booking rejects unknown seats, too many seats and a bad phone number', function (array $payload, string $errorField) {
     $this->post(route('tickets.store', $this->event), [
-        'seats'         => ['VIP-1'],
+        'seats' => ['VIP-1'],
         'customer_name' => 'Test Person',
-        'phone'         => '0712345678',
+        'phone' => '0712345678',
         ...$payload,
     ])->assertSessionHasErrors($errorField);
 
     expect(TicketBooking::count())->toBe(0);
 })->with([
-    'unknown seat'   => [['seats' => ['VIP-999']], 'seats.0'],
-    'no seats'       => [['seats' => []], 'seats'],
+    'unknown seat' => [['seats' => ['VIP-999']], 'seats.0'],
+    'no seats' => [['seats' => []], 'seats'],
     'too many seats' => [['seats' => array_map(fn ($n) => "BACK-{$n}", range(1, 11))], 'seats'],
-    'invalid phone'  => [['phone' => 'call me'], 'phone'],
-    'missing name'   => [['customer_name' => ''], 'customer_name'],
+    'invalid phone' => [['phone' => 'call me'], 'phone'],
+    'missing name' => [['customer_name' => ''], 'customer_name'],
 ]);
 
 test('online booking is refused once the event has started or booking is switched off', function () {
@@ -168,14 +168,18 @@ test('availability lists the seats of that event that are currently held', funct
 });
 
 test('an admin can record a paid phone booking on the seat chart', function () {
-    $this->actingAs(admin())->get(route('admin.ticket-events.bookings.create', $this->event))->assertOk();
+    $this->actingAs(admin())->get(route('admin.ticket-events.bookings.create', $this->event))
+        ->assertOk()
+        ->assertSee('<dialog class="modal" id="add-booking"', false)
+        ->assertSee('data-modal-open="add-booking"', false)
+        ->assertDontSee('id="add-booking" aria-labelledby="add-booking-title" data-modal-autoopen>', false);
 
     $this->actingAs(admin())->post(route('admin.ticket-events.bookings.store', $this->event), [
-        'seats'             => ['VIP-10', 'VIP-11'],
-        'customer_name'     => 'Phone Buyer',
-        'phone'             => '0706188188',
-        'status'            => TicketBooking::STATUS_CONFIRMED,
-        'payment_method'    => 'cash',
+        'seats' => ['VIP-10', 'VIP-11'],
+        'customer_name' => 'Phone Buyer',
+        'phone' => '0706188188',
+        'status' => TicketBooking::STATUS_CONFIRMED,
+        'payment_method' => 'cash',
         'payment_reference' => 'R-001',
     ])->assertRedirect();
 
@@ -251,4 +255,55 @@ test('the Olu Haluwo seeder builds the real hall and records the reserved seats 
         ->seat_count->toBe(337)
         ->status->toBe(TicketBooking::STATUS_PENDING)
         ->and($event->localStartsAt()->format('Y-m-d H:i'))->toBe('2026-12-27 18:30');
+});
+
+test('a mistyped phone number is caught in the browser with the same rule as the server', function () {
+    $this->get(route('tickets.show', $this->event))
+        ->assertOk()
+        ->assertSee('pattern="\+?[0-9][0-9\s\-]{8,18}"', false)
+        ->assertSee('Please enter a valid phone number, e.g. 071 234 5678.');
+
+    foreach (['071 234 5678', '+94 71 234 5678', '071-234-5678'] as $accepted) {
+        expect(preg_match('/^\+?[0-9][0-9\s\-]{8,18}$/', $accepted))->toBe(1);
+    }
+});
+
+test('a rejected phone number is shown at the phone field, keeping the chosen seats and details', function () {
+    $this->from(route('tickets.show', $this->event))
+        ->followingRedirects()
+        ->post(route('tickets.store', $this->event), ['seats' => ['VIP-1'], 'customer_name' => 'Test Person', 'phone' => '12345'])
+        ->assertOk()
+        ->assertSee('aria-invalid="true" aria-describedby="phone_error"', false)
+        ->assertSee('<p class="tk-field-error" id="phone_error">Please enter a valid phone number, e.g. 071 234 5678.</p>', false)
+        ->assertDontSee('Please check the following')
+        ->assertSee('value="Test Person"', false)
+        ->assertSee('value="12345"', false);
+
+    expect(TicketBooking::count())->toBe(0);
+});
+
+test('seat problems are still listed above the seat map', function () {
+    $this->from(route('tickets.show', $this->event))
+        ->followingRedirects()
+        ->post(route('tickets.store', $this->event), ['seats' => [], 'customer_name' => 'Test Person', 'phone' => '0712345678'])
+        ->assertSee('Please check the following')
+        ->assertSee('Please select at least one seat')
+        ->assertDontSee('tk-field-error');
+});
+
+test('the add booking dialog opens again with the problems when a booking is not saved', function () {
+    $chart = route('admin.ticket-events.bookings.create', $this->event);
+
+    $this->actingAs(admin())->from($chart)->followingRedirects()->post(route('admin.ticket-events.bookings.store', $this->event), [
+        'seats' => ['VIP-10'],
+        'customer_name' => 'Phone Buyer',
+        'status' => TicketBooking::STATUS_CONFIRMED,
+    ])
+        ->assertOk()
+        ->assertSee('id="add-booking" aria-labelledby="add-booking-title" data-modal-autoopen>', false)
+        ->assertSee('<div class="flash flash--err modal__errors" role="alert">', false)
+        ->assertSee('Choose how this booking was paid.')
+        ->assertSee('value="Phone Buyer"', false);
+
+    expect(TicketBooking::count())->toBe(0);
 });

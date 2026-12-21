@@ -193,6 +193,34 @@ class TicketCheckout
     }
 
     /**
+     * Why the booking cannot be deleted right now, or null if it can. Not while a card payment
+     * may still go through: the money would then arrive with no booking left to show for it.
+     */
+    public function whyNotDeletable(TicketBooking $booking): ?string
+    {
+        if ($booking->isPending() && $this->gateway->isConfigured()) {
+            try {
+                if ($this->settleUnfinished($booking)) {
+                    return 'the customer has just paid for it by card. Check it, then delete it again if you are sure.';
+                }
+            } catch (GatewayException $e) {
+                report($e);
+
+                return 'the customer started a card payment and the bank could not be reached to check it. Please try again in a few minutes.';
+            }
+        }
+
+        $payingUntil = $booking->payments()->where('status', TicketPayment::STATUS_STARTED)->latest('id')->first()
+            ?->created_at->addSeconds(MastercardGateway::CHECKOUT_TIMEOUT);
+
+        if ($payingUntil?->isFuture()) {
+            return "the customer may still be paying on the bank's page until ".$payingUntil->timezone(TicketEvent::timezone())->format('g:i a').'. Cancel it instead, or delete it after that.';
+        }
+
+        return null;
+    }
+
+    /**
      * Ask the gateway what happened to a payment, record it, and confirm the booking if it was paid.
      *
      * @throws GatewayException

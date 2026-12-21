@@ -678,3 +678,18 @@ test('a booking is not deleted when the bank cannot be asked about its started p
     $this->delete(route('admin.ticket-bookings.destroy', $this->booking))->assertSessionHasErrors('payment');
     expect(TicketBooking::whereKey($this->booking->id)->exists())->toBeTrue();
 });
+
+test('clearing unpaid bookings skips one whose customer may still be paying by card', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $payment = TicketPayment::factory()->for($this->booking, 'booking')->create();
+    Http::fake(["*/order/{$payment->order_id}" => Http::response(unknownOrder(), 400)]);
+    $unpaid = (new TicketBooker($this->event))->book(['BACK-1'], ['customer_name' => 'Phone', 'status' => 'pending', 'source' => 'admin']);
+
+    $this->delete(route('admin.ticket-events.bookings.clear', $this->event), ['scope' => 'pending', 'confirm' => 'DELETE'])
+        ->assertSessionHas('status', 'Deleted 1 booking — 1 seat is back on sale.')
+        ->assertSessionHasErrors(['clear' => "Not deleted, because a card payment for it is going through or was just made: {$this->booking->reference}. Open it to check, or try again later."]);
+
+    expect(TicketBooking::whereKey($unpaid->id)->exists())->toBeFalse()
+        ->and(TicketBooking::whereKey($this->booking->id)->exists())->toBeTrue()
+        ->and(TicketPayment::count())->toBe(1);
+});

@@ -105,6 +105,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('sections/{section}', [Admin\TicketSeatMapController::class, 'destroySection'])->name('sections.destroy');
             Route::get('bookings/create', [Admin\TicketBookingController::class, 'create'])->name('bookings.create');
             Route::post('bookings', [Admin\TicketBookingController::class, 'store'])->name('bookings.store');
+            Route::delete('bookings', [Admin\TicketBookingController::class, 'clear'])->name('bookings.clear');
         });
         Route::prefix('ticket-bookings/{booking}')->name('ticket-bookings.')->group(function () {
             Route::get('/', [Admin\TicketBookingController::class, 'show'])->name('show');

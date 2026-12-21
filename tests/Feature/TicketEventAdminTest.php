@@ -227,3 +227,56 @@ test('an admin can delete a booking, putting its seats back on sale', function (
     $again = $booker->book(['VIP-1', 'VIP-2', 'VIP-3'], ['customer_name' => 'New Buyer', 'status' => 'pending', 'source' => 'admin']);
     expect($again->seat_count)->toBe(3);
 });
+
+test('an admin can clear the cancelled, unpaid or all bookings of an event at once', function () {
+    $event = TicketEvent::factory()->withSeatMap()->create();
+    $other = TicketEvent::factory()->withSeatMap()->create();
+    $booker = new TicketBooker($event);
+    $cancelled = $booker->book(['VIP-1'], ['customer_name' => 'Gone', 'status' => 'pending', 'source' => 'admin']);
+    $cancelled->cancel();
+    $booker->book(['VIP-2', 'VIP-3'], ['customer_name' => 'Unpaid', 'status' => 'pending', 'source' => 'admin']);
+    $booker->book(['VIP-4'], ['customer_name' => 'Paid', 'status' => 'confirmed', 'source' => 'admin', 'payment_method' => 'cash', 'paid_at' => now()]);
+    $elsewhere = (new TicketBooker($other))->book(['VIP-1'], ['customer_name' => 'Other Show', 'status' => 'pending', 'source' => 'admin']);
+
+    $this->delete(route('admin.ticket-events.bookings.clear', $event), ['scope' => 'all', 'confirm' => 'DELETE'])->assertRedirect();
+    expect(TicketBooking::count())->toBe(4);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.ticket-events.show', $event))
+        ->assertSee('data-modal-open="clear-bookings"', false)
+        ->assertSee(route('admin.ticket-events.bookings.clear', $event))
+        ->assertSee('Includes 1 paid booking');
+
+    // Nothing goes without typing DELETE, and the dialog opens again to say so.
+    $this->get(route('admin.ticket-events.show', $event))
+        ->assertDontSee('id="clear-bookings" aria-labelledby="clear-bookings-title" data-modal-autoopen>', false);
+    $this->from(route('admin.ticket-events.show', $event))->followingRedirects()
+        ->delete(route('admin.ticket-events.bookings.clear', $event), ['scope' => 'all', 'confirm' => 'yes'])
+        ->assertOk()
+        ->assertSee('id="clear-bookings" aria-labelledby="clear-bookings-title" data-modal-autoopen>', false)
+        ->assertSee('Type DELETE in the box to confirm.');
+    $this->delete(route('admin.ticket-events.bookings.clear', $event), ['scope' => 'paid', 'confirm' => 'DELETE'])
+        ->assertSessionHasErrors('scope');
+    expect(TicketBooking::count())->toBe(4);
+
+    $this->delete(route('admin.ticket-events.bookings.clear', $event), ['scope' => 'cancelled', 'confirm' => ' delete '])
+        ->assertRedirect(route('admin.ticket-events.show', $event))
+        ->assertSessionHas('status', 'Deleted 1 booking.');
+    expect(TicketBooking::find($cancelled->id))->toBeNull()
+        ->and($event->bookings()->count())->toBe(2);
+
+    $this->delete(route('admin.ticket-events.bookings.clear', $event), ['scope' => 'pending', 'confirm' => 'DELETE'])
+        ->assertSessionHas('status', 'Deleted 1 booking — 2 seats are back on sale.');
+    $this->delete(route('admin.ticket-events.bookings.clear', $event), ['scope' => 'pending', 'confirm' => 'DELETE'])
+        ->assertSessionHas('status', 'There were no unpaid bookings to delete.');
+
+    $this->delete(route('admin.ticket-events.bookings.clear', $event), ['scope' => 'all', 'confirm' => 'DELETE'])
+        ->assertSessionHas('status', 'Deleted 1 booking — 1 seat is back on sale.');
+
+    expect($event->bookings()->count())->toBe(0)
+        ->and($event->heldSeats()->count())->toBe(0)
+        ->and($elsewhere->fresh())->not->toBeNull();
+
+    $this->get(route('admin.ticket-events.show', $event))->assertDontSee('data-modal-open="clear-bookings"', false);
+    expect($booker->book(['VIP-1', 'VIP-2', 'VIP-3', 'VIP-4'], ['customer_name' => 'New', 'status' => 'pending', 'source' => 'admin'])->seat_count)->toBe(4);
+});
