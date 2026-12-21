@@ -2196,6 +2196,10 @@ body.nav-open .nav-toggle span::after  { transform: translateY(-6px) rotate(-45d
 .ticket__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.8rem; }
 .ticket__next form { margin: 0.9rem 0; }
 .ticket__next .g-recaptcha { min-height: 78px; margin-bottom: 0.9rem; }
+.ticket__next .tk-email { margin-bottom: 0.9rem; }
+.ticket__next .tk-email input { background: #fff; }
+.tk-field-error { margin: 0.35rem 0 0; color: #b3261e; font-size: 0.88rem; font-weight: 600; }
+.tk-confirm__hello .tk-emailed { margin-top: 0.6rem; color: #2f7d4f; font-weight: 600; }
 .ticket__next .tk-test { padding: 0.6rem 0.8rem; border: 1px dashed var(--maroon); border-radius: 6px; color: var(--maroon); font-weight: 600; }
 .pay-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
 .pay-logos p { flex: 1 0 100%; margin: 0; font-size: 0.88rem; color: var(--muted); }

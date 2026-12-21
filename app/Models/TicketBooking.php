@@ -64,6 +64,7 @@ class TicketBooking extends Model
         'payment_method',
         'payment_reference',
         'paid_at',
+        'ticket_emailed_at',
         'cancelled_at',
         'notes',
     ];
@@ -76,6 +77,7 @@ class TicketBooking extends Model
             'total_amount' => 'integer',
             'hold_expires_at' => 'datetime',
             'paid_at' => 'datetime',
+            'ticket_emailed_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }

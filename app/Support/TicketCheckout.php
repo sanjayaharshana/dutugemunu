@@ -21,6 +21,7 @@ class TicketCheckout
     public function __construct(
         protected MastercardGateway $gateway,
         protected Recaptcha $recaptcha,
+        protected TicketMailer $mailer,
     ) {}
 
     /**
@@ -199,8 +200,9 @@ class TicketCheckout
     public function settle(TicketPayment $payment): TicketPayment
     {
         $order = $this->gateway->retrieveOrder($payment->order_id);
+        $confirmed = false;
 
-        return DB::transaction(function () use ($payment, $order) {
+        $payment = DB::transaction(function () use ($payment, $order, &$confirmed) {
             // Locked so that the payer's return and a webhook arriving together are handled one at a time.
             $booking = TicketBooking::lockForUpdate()->findOrFail($payment->ticket_booking_id);
             $payment = TicketPayment::lockForUpdate()->findOrFail($payment->id);
@@ -220,6 +222,7 @@ class TicketCheckout
             if ($payment->isPaid() && ! $wasPaid) {
                 if ($booking->isPending() && $booking->total_amount === $payment->amount) {
                     $booking->markAsPaid('online', $payment->order_id);
+                    $confirmed = true;
                 } else {
                     Log::warning("Card payment {$payment->order_id} was received but its booking was changed, cancelled or already paid. It may need a refund.");
                 }
@@ -227,6 +230,13 @@ class TicketCheckout
 
             return $payment;
         });
+
+        // Only once the payment is saved, so a mail problem can never undo it.
+        if ($confirmed) {
+            $this->mailer->sendConfirmation($payment->booking);
+        }
+
+        return $payment;
     }
 
     /**

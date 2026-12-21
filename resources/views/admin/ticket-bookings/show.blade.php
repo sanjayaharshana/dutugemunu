@@ -126,6 +126,25 @@
         </div>
 
         <div>
+            @if ($booking->isConfirmed())
+                <div class="panel">
+                    <h2>Ticket email</h2>
+                    @if ($booking->ticket_emailed_at)
+                        <p class="muted">Emailed to <strong>{{ $booking->email }}</strong> on {{ $booking->ticket_emailed_at->timezone($tz)->format('j M Y, g:i a') }}.</p>
+                    @elseif ($booking->email)
+                        <p class="muted">Not emailed yet. The buyer gets it automatically after paying by card; send it here if that failed or they paid another way.</p>
+                    @else
+                        <p class="muted">No email address. Add one under “Buyer” to email the ticket.</p>
+                    @endif
+                    @if ($booking->email)
+                        <form method="POST" action="{{ route('admin.ticket-bookings.email', $booking) }}">
+                            @csrf
+                            <button class="btn btn--ghost">{{ $booking->ticket_emailed_at ? 'Email the ticket again' : 'Email the ticket' }}</button>
+                        </form>
+                    @endif
+                </div>
+            @endif
+
             @unless ($booking->isCancelled())
                 @unless ($booking->isConfirmed())
                     <div class="panel">

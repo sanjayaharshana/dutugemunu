@@ -29,6 +29,9 @@
                 @if ($justPaid)
                     <h1 lang="si">ගෙවීම සාර්ථකයි!</h1>
                     <p>Thank you, {{ $booking->customer_name }}. We received your payment and your seats are confirmed. Please keep this page or your booking reference.</p>
+                    @if ($booking->ticket_emailed_at && $booking->email)
+                        <p class="tk-emailed">We have also emailed your ticket to <strong>{{ $booking->email }}</strong>.</p>
+                    @endif
                 @elseif ($canPayOnline && $booking->isOnHold())
                     <h1 lang="si">ඔබේ ආසන තාවකාලිකව වෙන්කර ඇත</h1>
                     <p>Thank you, {{ $booking->customer_name }}. Your seats are held for you until <strong>{{ $payBy }}</strong>. Pay by card below to confirm them; unpaid seats go back on sale after that.</p>
@@ -149,6 +152,13 @@
                         @endif
                         <form method="POST" action="{{ URL::signedRoute('tickets.pay', ['booking' => $booking->reference]) }}" class="no-print">
                             @csrf
+                            <div class="field tk-email">
+                                <label for="ticket_email"><span lang="si">ටිකට්පත ඊමේල් කරන්න</span> &middot; Email my ticket to <span class="tk-optional">(optional)</span></label>
+                                <input type="email" id="ticket_email" name="email" value="{{ old('email', $booking->email) }}" maxlength="160" autocomplete="email" placeholder="you@example.com" @error('email') aria-invalid="true" aria-describedby="ticket_email_error" @enderror>
+                                @error('email')
+                                    <p class="tk-field-error" id="ticket_email_error">{{ $message }}</p>
+                                @enderror
+                            </div>
                             <div class="g-recaptcha" data-sitekey="{{ $recaptchaSiteKey }}"></div>
                             <button type="submit" class="btn btn--primary tk-submit">
                                 <span lang="si">කාඩ්පතෙන් ගෙවන්න</span> &middot; Pay Rs. {{ number_format($booking->total_amount) }} by card

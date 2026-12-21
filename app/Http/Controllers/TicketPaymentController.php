@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class TicketPaymentController extends Controller
@@ -27,6 +28,17 @@ class TicketPaymentController extends Controller
     {
         if (! $this->checkout->isAvailableFor($booking)) {
             return $this->backToBooking($booking);
+        }
+
+        // Where to email the ticket once paid. The form always sends the field; empty means "don't".
+        if ($request->has('email')) {
+            $validator = Validator::make($request->only('email'), ['email' => ['nullable', 'email', 'max:160']]);
+
+            if ($validator->fails()) {
+                return redirect()->to($this->bookingUrl($booking))->withErrors($validator)->withInput($request->only('email'));
+            }
+
+            $booking->update(['email' => $validator->validated()['email'] ?? null]);
         }
 
         $answer = $request->input('g-recaptcha-response');

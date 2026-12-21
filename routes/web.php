@@ -112,6 +112,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('confirm', [Admin\TicketBookingController::class, 'confirm'])->name('confirm');
             Route::post('release', [Admin\TicketBookingController::class, 'release'])->name('release');
             Route::post('cancel', [Admin\TicketBookingController::class, 'cancel'])->name('cancel');
+            Route::post('email', [Admin\TicketBookingController::class, 'emailTicket'])->name('email');
             Route::post('payments/{payment}/check', [Admin\TicketBookingController::class, 'checkPayment'])->scopeBindings()->name('payments.check');
         });
 

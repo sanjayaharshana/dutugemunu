@@ -11,6 +11,7 @@ use App\Support\GatewayException;
 use App\Support\MastercardGateway;
 use App\Support\TicketBooker;
 use App\Support\TicketCheckout;
+use App\Support\TicketMailer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -109,6 +110,20 @@ class TicketBookingController extends Controller
     }
 
     /** Put some seats back on sale and keep the rest of the booking. */
+    /** Email the buyer their ticket: again, or for the first time when it was paid another way. */
+    public function emailTicket(TicketBooking $booking, TicketMailer $mailer): RedirectResponse
+    {
+        if (! $booking->isConfirmed() || blank($booking->email)) {
+            return back()->withErrors(['status' => 'Only a paid booking with an email address can be emailed its ticket. Add the buyer\'s email under “Buyer” first.']);
+        }
+
+        if (! $mailer->sendConfirmation($booking)) {
+            return back()->withErrors(['status' => "The ticket could not be emailed to {$booking->email}. Check the mail settings (MAIL_ in .env) and the address, then try again."]);
+        }
+
+        return back()->with('status', "Ticket emailed to {$booking->email}.");
+    }
+
     public function release(Request $request, TicketBooking $booking): RedirectResponse
     {
         if ($booking->isCancelled()) {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Mail\TicketConfirmation;
 use App\Models\TicketBooking;
 use App\Models\TicketBookingSeat;
 use App\Models\TicketEvent;
@@ -9,8 +10,11 @@ use App\Support\TicketBooker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -508,4 +512,132 @@ test('bookings entered by an admin never run out of time', function () {
     expect(TicketBooking::where('customer_name', 'Phone Booking')->sole())
         ->hold_expires_at->toBeNull()
         ->isPending()->toBeTrue();
+});
+
+/*
+ * The e-ticket email.
+ */
+
+/** The payer comes back from the bank after paying this booking in full. */
+function payInFull(TicketBooking $booking): TicketPayment
+{
+    $payment = TicketPayment::factory()->for($booking, 'booking')->create();
+    Http::fake(["*/order/{$payment->order_id}" => Http::response(gatewayOrder())]);
+
+    return $payment;
+}
+
+test('paying by card emails the ticket to the buyer', function () {
+    Mail::fake();
+    $this->booking->update(['email' => 'kasun@example.com']);
+    $payment = payInFull($this->booking);
+
+    $this->followingRedirects()
+        ->get(route('tickets.payment.return', $payment->token))
+        ->assertOk()
+        ->assertSee('We have also emailed your ticket to')
+        ->assertSee('kasun@example.com');
+
+    Mail::assertSent(TicketConfirmation::class, fn (TicketConfirmation $mail) => $mail->hasTo('kasun@example.com')
+        && $mail->booking->is($this->booking));
+    expect($this->booking->fresh()->ticket_emailed_at)->not->toBeNull();
+});
+
+test('the ticket is emailed once, however often the bank reports the payment', function () {
+    Mail::fake();
+    $this->booking->update(['email' => 'kasun@example.com']);
+    $payment = payInFull($this->booking);
+
+    foreach (range(1, 2) as $attempt) {
+        $this->postJson(route('payments.mastercard.webhook'), ['order' => ['id' => $payment->order_id]], ['X-Notification-Secret' => 'webhook-secret'])->assertOk();
+    }
+    $this->get(route('tickets.payment.return', $payment->token))->assertRedirect();
+
+    Mail::assertSentCount(1);
+});
+
+test('a booking without an email address is confirmed without an email', function () {
+    Mail::fake();
+    $payment = payInFull($this->booking);
+
+    $this->followingRedirects()->get(route('tickets.payment.return', $payment->token))
+        ->assertSee('We received your payment')
+        ->assertDontSee('emailed your ticket');
+
+    Mail::assertNothingSent();
+    expect($this->booking->fresh()->isConfirmed())->toBeTrue();
+});
+
+test('a mail server problem never undoes a card payment', function () {
+    Exceptions::fake();
+    Mail::shouldReceive('to')->andThrow(new TransportException('Connection to mail.example.test refused'));
+    $this->booking->update(['email' => 'kasun@example.com']);
+    $payment = payInFull($this->booking);
+
+    $this->followingRedirects()->get(route('tickets.payment.return', $payment->token))
+        ->assertOk()
+        ->assertSee('We received your payment')
+        ->assertDontSee('emailed your ticket');
+
+    Exceptions::assertReported(TransportException::class);
+    expect($this->booking->fresh())
+        ->isConfirmed()->toBeTrue()
+        ->ticket_emailed_at->toBeNull()
+        ->and($payment->fresh()->isPaid())->toBeTrue();
+});
+
+test('the ticket email shows the event, booking reference, seats, payment and a link to the ticket', function () {
+    $this->event->update(['title' => 'ඔළුහැලුවෝ', 'kind' => 'Stage Drama', 'venue' => 'College Auditorium', 'hotlines' => ['071 270 38 28']]);
+    $this->booking->update(['email' => 'kasun@example.com']);
+    $this->booking->markAsPaid('online', 'ORDER-1');
+    TicketPayment::factory()->for($this->booking, 'booking')->create(['status' => TicketPayment::STATUS_PAID, 'receipt' => '635211000123']);
+
+    $mail = new TicketConfirmation($this->booking->fresh());
+
+    $mail->assertHasSubject("Your tickets for Test Show · {$this->booking->reference}");
+    $mail->assertSeeInOrderInHtml(['Your tickets are confirmed', 'ඔළුහැලුවෝ', 'Test Show', 'College Auditorium', $this->booking->reference, 'VIP-1', 'VIP-2', 'BAL-5', 'Rs. 5,500']);
+    $mail->assertSeeInHtml('card payment');
+    $mail->assertSeeInHtml('Card, through Bank of Ceylon');
+    $mail->assertSeeInHtml('635211000123');
+    $mail->assertSeeInHtml('071 270 38 28');
+    $mail->assertSeeInHtml(bookingUrl($this->booking), false);
+    $mail->assertSeeInText($this->booking->reference);
+    $mail->assertSeeInText('VIP-1, VIP-2');
+    $mail->assertSeeInText(bookingUrl($this->booking));
+});
+
+test('the pay box asks where to email the ticket and keeps the answer', function () {
+    Http::fake(['*/session' => Http::response(['result' => 'SUCCESS', 'session' => ['id' => 'SESSION1']], 201)]);
+
+    $this->get(bookingUrl($this->booking))->assertSee('Email my ticket to');
+
+    $this->post(payUrl($this->booking), [...notARobot(), 'email' => 'not-an-email'])
+        ->assertRedirect(bookingUrl($this->booking))
+        ->assertSessionHasErrors('email');
+    expect(TicketPayment::count())->toBe(0);
+
+    $this->post(payUrl($this->booking), [...notARobot(), 'email' => 'kasun@example.com'])->assertOk()->assertSee('SESSION1');
+    expect($this->booking->fresh()->email)->toBe('kasun@example.com');
+});
+
+test('an admin can email a paid ticket, also one paid another way', function () {
+    Mail::fake();
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $this->booking->update(['email' => 'kasun@example.com']);
+
+    $this->post(route('admin.ticket-bookings.email', $this->booking))->assertSessionHasErrors('status');
+    Mail::assertNothingSent();
+
+    $this->booking->markAsPaid('cash', 'R-77');
+    $this->get(route('admin.ticket-bookings.show', $this->booking))->assertSee('Not emailed yet')->assertSee('Email the ticket');
+
+    $this->post(route('admin.ticket-bookings.email', $this->booking))->assertSessionHas('status', 'Ticket emailed to kasun@example.com.');
+
+    Mail::assertSent(TicketConfirmation::class, fn (TicketConfirmation $mail) => $mail->hasTo('kasun@example.com'));
+    $this->get(route('admin.ticket-bookings.show', $this->booking))->assertSee('Emailed to')->assertSee('Email the ticket again');
+
+    $mail = new TicketConfirmation($this->booking->fresh());
+    $mail->assertSeeInHtml('We received your payment');
+    $mail->assertDontSeeInHtml('Bank of Ceylon');
+    $mail->assertSeeInHtml('Cash');
 });

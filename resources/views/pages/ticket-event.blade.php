@@ -174,7 +174,7 @@
                             <input type="tel" id="phone" name="phone" value="{{ old('phone') }}" maxlength="20" placeholder="e.g. 071 234 5678" autocomplete="tel" inputmode="tel" required>
                         </div>
                         <div class="field">
-                            <label for="email">Email <span class="tk-optional">(optional)</span></label>
+                            <label for="email">Email <span class="tk-optional">(optional{{ $cardPayments ? ': we email your ticket here once paid' : '' }})</span></label>
                             <input type="email" id="email" name="email" value="{{ old('email') }}" maxlength="160" autocomplete="email">
                         </div>
 
