@@ -137,7 +137,16 @@
                                     <br><small class="muted">{{ $b->paymentMethodLabel() }}</small>
                                 @endif
                             </td>
-                            <td><a href="{{ route('admin.ticket-bookings.show', $b) }}" class="btn btn--ghost btn--sm">Open</a></td>
+                            <td>
+                                <div class="row-actions">
+                                    <a href="{{ route('admin.ticket-bookings.show', $b) }}" class="btn btn--ghost btn--sm">Open</a>
+                                    <form method="POST" action="{{ route('admin.ticket-bookings.destroy', $b) }}" class="inline-form"
+                                          onsubmit="return confirm('Delete booking {{ $b->reference }} ({{ addslashes($b->customer_name) }}) for good?{{ $b->isCancelled() ? '' : ' Its seats go back on sale.' }}{{ $b->isConfirmed() ? ' It is paid: deleting it does not refund anyone.' : '' }} This cannot be undone.')">
+                                        @csrf @method('DELETE')
+                                        <button class="btn btn--danger btn--sm" title="Delete booking {{ $b->reference }}">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     @endforeach
                     </tbody>

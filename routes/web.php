@@ -109,6 +109,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::prefix('ticket-bookings/{booking}')->name('ticket-bookings.')->group(function () {
             Route::get('/', [Admin\TicketBookingController::class, 'show'])->name('show');
             Route::put('/', [Admin\TicketBookingController::class, 'update'])->name('update');
+            Route::delete('/', [Admin\TicketBookingController::class, 'destroy'])->name('destroy');
             Route::post('confirm', [Admin\TicketBookingController::class, 'confirm'])->name('confirm');
             Route::post('release', [Admin\TicketBookingController::class, 'release'])->name('release');
             Route::post('cancel', [Admin\TicketBookingController::class, 'cancel'])->name('cancel');

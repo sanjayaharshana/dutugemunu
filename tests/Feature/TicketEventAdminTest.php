@@ -18,18 +18,18 @@ beforeEach(function () {
 function eventPayload(array $overrides = []): array
 {
     return [
-        'title'                 => 'Annual Concert',
-        'subtitle'              => 'Music Night',
-        'slug'                  => 'music-night',
-        'kind'                  => 'Concert',
-        'starts_at'             => '2027-03-15T19:00',
-        'venue'                 => 'College Auditorium',
-        'hotlines'              => '071 111 1111, 070 222 2222',
+        'title' => 'Annual Concert',
+        'subtitle' => 'Music Night',
+        'slug' => 'music-night',
+        'kind' => 'Concert',
+        'starts_at' => '2027-03-15T19:00',
+        'venue' => 'College Auditorium',
+        'hotlines' => '071 111 1111, 070 222 2222',
         'max_seats_per_booking' => 8,
-        'reference_prefix'      => 'mn',
-        'is_published'          => '1',
-        'booking_open'          => '1',
-        'is_featured'           => '0',
+        'reference_prefix' => 'mn',
+        'is_published' => '1',
+        'booking_open' => '1',
+        'is_featured' => '0',
         ...$overrides,
     ];
 }
@@ -176,7 +176,7 @@ test('admins can mark seats not for sale or remove them, but never a booked seat
 
     $this->put(route('admin.ticket-events.seat-map.seats', $event), [
         'blocked_seats' => json_encode(['VIP-1', 'NOPE-1']),
-        'hidden_seats'  => json_encode(['BACK-4', 'BACK-5']),
+        'hidden_seats' => json_encode(['BACK-4', 'BACK-5']),
     ])->assertSessionHasNoErrors();
 
     $event->refresh()->refreshSeatLayout();
@@ -194,4 +194,36 @@ test('admins can mark seats not for sale or remove them, but never a booked seat
 
     $this->post(route('tickets.store', $event), ['seats' => ['VIP-1'], 'customer_name' => 'B', 'phone' => '0712345678'])
         ->assertSessionHasErrors('seats.0');
+});
+
+test('an admin can delete a booking, putting its seats back on sale', function () {
+    $event = TicketEvent::factory()->withSeatMap()->create();
+    $booker = new TicketBooker($event);
+    $first = $booker->book(['VIP-1', 'VIP-2'], ['customer_name' => 'Test Booking', 'status' => 'pending', 'source' => 'admin']);
+    $second = $booker->book(['VIP-3'], ['customer_name' => 'Duplicate', 'status' => 'confirmed', 'source' => 'admin']);
+
+    $this->get(route('admin.ticket-bookings.show', $first))->assertRedirect();
+    $this->delete(route('admin.ticket-bookings.destroy', $first))->assertRedirect();
+    expect(TicketBooking::count())->toBe(2);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.ticket-events.show', $event))
+        ->assertSee(route('admin.ticket-bookings.destroy', $first));
+    $this->get(route('admin.ticket-bookings.show', $first))->assertSee('Delete booking');
+
+    // From the booking's own page: back to the event's bookings.
+    $this->from(route('admin.ticket-bookings.show', $first))
+        ->delete(route('admin.ticket-bookings.destroy', $first))
+        ->assertRedirect(route('admin.ticket-events.show', $event))
+        ->assertSessionHas('status', "Booking {$first->reference} deleted — its 2 seats are back on sale.");
+
+    // From the list: stay on the list.
+    $list = route('admin.ticket-events.show', ['event' => $event, 'q' => 'Dup']);
+    $this->from($list)->delete(route('admin.ticket-bookings.destroy', $second))->assertRedirect($list);
+
+    expect(TicketBooking::count())->toBe(0)
+        ->and($event->heldSeats()->count())->toBe(0);
+
+    $again = $booker->book(['VIP-1', 'VIP-2', 'VIP-3'], ['customer_name' => 'New Buyer', 'status' => 'pending', 'source' => 'admin']);
+    expect($again->seat_count)->toBe(3);
 });

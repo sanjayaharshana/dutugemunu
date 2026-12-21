@@ -198,6 +198,25 @@
                     </form>
                 </div>
             @endunless
+
+            <div class="panel">
+                <h2>Delete booking</h2>
+                <p class="muted">
+                    Removes this booking and its payment records from the website for good, e.g. a test or duplicate booking.
+                    @unless ($booking->isCancelled())
+                        {{ $booking->seat_count === 1 ? 'Seat '.$booking->seatCodes()[0].' goes' : 'Its '.$booking->seat_count.' seats go' }} back on sale.
+                    @endunless
+                    To keep a record, cancel it instead.
+                </p>
+                @if ($payments->contains->isPaid())
+                    <p class="amt-bad">This booking was paid by card. Deleting it does not refund the money: do that in the bank's merchant portal if needed.</p>
+                @endif
+                <form method="POST" action="{{ route('admin.ticket-bookings.destroy', $booking) }}"
+                      onsubmit="return confirm('Delete booking {{ $booking->reference }} for good? This cannot be undone.')">
+                    @csrf @method('DELETE')
+                    <button class="btn btn--danger">Delete booking</button>
+                </form>
+            </div>
         </div>
     </div>
 @endsection

@@ -14,6 +14,8 @@ use App\Support\TicketCheckout;
 use App\Support\TicketMailer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -110,6 +112,58 @@ class TicketBookingController extends Controller
     }
 
     /** Put some seats back on sale and keep the rest of the booking. */
+    /**
+     * Delete a booking for good, e.g. a test or duplicate booking: its seats go back on sale and its
+     * card payment records go with it. Refused while a card payment may still go through, as the
+     * money would then arrive with no booking left to show for it.
+     */
+    public function destroy(TicketBooking $booking, TicketCheckout $checkout, MastercardGateway $gateway): RedirectResponse
+    {
+        if ($booking->isPending() && $gateway->isConfigured()) {
+            try {
+                if ($checkout->settleUnfinished($booking)) {
+                    return back()->withErrors(['payment' => "Booking {$booking->reference} was not deleted: the customer has just paid for it by card. Check it, then delete it again if you are sure."]);
+                }
+            } catch (GatewayException $e) {
+                report($e);
+
+                return back()->withErrors(['payment' => 'Not deleted: the customer started a card payment and the bank could not be reached to check it. Please try again in a few minutes.']);
+            }
+        }
+
+        $payingUntil = $booking->payments()->where('status', TicketPayment::STATUS_STARTED)->latest('id')->first()
+            ?->created_at->addSeconds(MastercardGateway::CHECKOUT_TIMEOUT);
+
+        if ($payingUntil?->isFuture()) {
+            return back()->withErrors(['payment' => "Not deleted: the customer may still be paying on the bank's page until ".$payingUntil->timezone(TicketEvent::timezone())->format('g:i a').'. Cancel the booking instead, or delete it after that.']);
+        }
+
+        $event = $booking->event;
+        $payments = $booking->payments()->get(['order_id', 'status', 'amount', 'receipt']);
+        $freedSeats = $booking->isCancelled() ? 0 : $booking->seat_count;
+
+        DB::transaction(function () use ($booking) {
+            $booking->heldSeats()->delete();
+            $booking->payments()->delete();
+            $booking->delete();
+        });
+
+        Log::notice("Ticket booking {$booking->reference} was deleted by ".auth()->user()->email, [
+            'customer' => $booking->customer_name,
+            'status' => $booking->status,
+            'seats' => $booking->seatCodes(),
+            'total' => $booking->total_amount,
+            'card_payments' => $payments->toArray(),
+        ]);
+
+        $message = "Booking {$booking->reference} deleted".($freedSeats ? " — its {$freedSeats} ".Str::plural('seat', $freedSeats).' are back on sale.' : '.');
+
+        // Its own page is gone, so from there go to the event's bookings; from the list, stay on it.
+        return (str_starts_with(url()->previous(), route('admin.ticket-bookings.show', $booking))
+            ? redirect()->route('admin.ticket-events.show', $event)
+            : back())->with('status', $message);
+    }
+
     /** Email the buyer their ticket: again, or for the first time when it was paid another way. */
     public function emailTicket(TicketBooking $booking, TicketMailer $mailer): RedirectResponse
     {

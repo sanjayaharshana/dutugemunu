@@ -641,3 +641,40 @@ test('an admin can email a paid ticket, also one paid another way', function () 
     $mail->assertDontSeeInHtml('Bank of Ceylon');
     $mail->assertSeeInHtml('Cash');
 });
+
+test('a booking is not deleted while its customer may still be paying by card', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $payment = TicketPayment::factory()->for($this->booking, 'booking')->create();
+    Http::fake(["*/order/{$payment->order_id}" => Http::response(unknownOrder(), 400)]);
+
+    $this->delete(route('admin.ticket-bookings.destroy', $this->booking))->assertSessionHasErrors('payment');
+    expect(TicketBooking::whereKey($this->booking->id)->exists())->toBeTrue();
+
+    $this->travel(31)->minutes();
+    $this->delete(route('admin.ticket-bookings.destroy', $this->booking))->assertSessionHasNoErrors();
+
+    expect(TicketBooking::whereKey($this->booking->id)->exists())->toBeFalse()
+        ->and(TicketPayment::count())->toBe(0);
+});
+
+test('a booking the customer has just paid is only deleted at a second, informed try', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $payment = payInFull($this->booking);
+
+    $this->delete(route('admin.ticket-bookings.destroy', $this->booking))->assertSessionHasErrors('payment');
+    expect($this->booking->fresh()->isConfirmed())->toBeTrue();
+
+    $this->get(route('admin.ticket-bookings.show', $this->booking))->assertSee('Deleting it does not refund the money');
+    $this->delete(route('admin.ticket-bookings.destroy', $this->booking))->assertSessionHasNoErrors();
+
+    expect(TicketBooking::count())->toBe(0)->and(TicketPayment::whereKey($payment->id)->exists())->toBeFalse();
+});
+
+test('a booking is not deleted when the bank cannot be asked about its started payment', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $payment = TicketPayment::factory()->for($this->booking, 'booking')->create(['created_at' => now()->subHour()]);
+    Http::fake(["*/order/{$payment->order_id}" => Http::response(['error' => ['cause' => 'SERVER_BUSY']], 503)]);
+
+    $this->delete(route('admin.ticket-bookings.destroy', $this->booking))->assertSessionHasErrors('payment');
+    expect(TicketBooking::whereKey($this->booking->id)->exists())->toBeTrue();
+});
