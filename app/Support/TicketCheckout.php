@@ -26,14 +26,15 @@ class TicketCheckout
     /**
      * Whether the person looking at the website can pay by card.
      *
-     * With the bank's test account only signed-in admins can: its test card numbers are public,
-     * so anyone else could use them to get confirmed seats without paying.
+     * Guests can, with the live account. With the bank's test account only signed-in admins can,
+     * unless MASTERCARD_TEST_PAYMENTS_FOR_EVERYONE opens it for testing: its test card numbers
+     * are public, so anyone could use them to get confirmed seats without paying.
      */
     public function isOffered(): bool
     {
         return $this->gateway->isConfigured()
             && $this->recaptcha->isConfigured()
-            && (! $this->gateway->isTestMode() || auth()->user()?->is_admin);
+            && ($this->gateway->isOpenToEveryone() || auth()->user()?->is_admin);
     }
 
     /**

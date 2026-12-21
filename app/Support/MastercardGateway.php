@@ -33,6 +33,15 @@ class MastercardGateway
         return str_starts_with((string) $this->config('merchant_id'), 'TEST');
     }
 
+    /**
+     * Whether every visitor may pay, signed in or not: always with the live account, and with the
+     * test account only while it is switched on for testing, as its public test cards give free seats.
+     */
+    public function isOpenToEveryone(): bool
+    {
+        return ! $this->isTestMode() || (bool) config('services.mastercard.test_payments_for_everyone');
+    }
+
     public function currency(): string
     {
         return $this->config('currency');

@@ -135,7 +135,11 @@
                     <div class="ticket__next">
                         <h3 lang="si">කාඩ්පතෙන් දැන්ම ගෙවන්න</h3>
                         @if ($isTestPayment)
-                            <p class="tk-test">Test mode: only signed-in admins see this. Use the bank's test cards; no money is taken. Cancel the booking afterwards to free its seats.</p>
+                            @if ($testPaymentsForEveryone)
+                                <p class="tk-test">Test mode: card payment is open to every visitor for testing. Use the bank's test cards; no money is taken.</p>
+                            @else
+                                <p class="tk-test">Test mode: only signed-in admins see this. Use the bank's test cards; no money is taken. Cancel the booking afterwards to free its seats.</p>
+                            @endif
                         @endif
                         @if ($booking->isOnHold())
                             <p lang="si">ඔබේ ආසන තහවුරු කිරීමට {{ $payBy }}ට පෙර කාඩ්පතෙන් ගෙවන්න.</p>

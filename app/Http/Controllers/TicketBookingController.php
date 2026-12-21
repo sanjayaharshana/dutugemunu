@@ -110,6 +110,7 @@ class TicketBookingController extends Controller
             'booking' => $booking,
             'canPayOnline' => $checkout->isAvailableFor($booking),
             'isTestPayment' => $gateway->isTestMode(),
+            'testPaymentsForEveryone' => $gateway->isOpenToEveryone(),
             'recaptchaSiteKey' => $recaptcha->siteKey(),
             'unappliedPayment' => $booking->payments()->unapplied()->first(),
         ]);

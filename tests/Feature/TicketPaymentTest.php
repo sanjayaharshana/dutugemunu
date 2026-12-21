@@ -121,6 +121,23 @@ test('with the bank\'s test account only admins can pay by card', function () {
     $this->post(payUrl($this->booking), notARobot())->assertOk()->assertSee('SESSION1');
 });
 
+test('the bank\'s test account can be opened to every visitor for testing', function () {
+    config(['services.mastercard.merchant_id' => 'TEST700186410592', 'services.mastercard.test_payments_for_everyone' => true]);
+    Http::fake(['*/session' => Http::response(['result' => 'SUCCESS', 'session' => ['id' => 'SESSION1']], 201)]);
+
+    $this->get(route('tickets.show', $this->event))->assertOk()->assertSee('We accept Visa');
+
+    $booking = bookOnline($this->event);
+
+    expect($booking->isOnHold())->toBeTrue();
+    $this->get(bookingUrl($booking))->assertOk()
+        ->assertSee('open to every visitor for testing')
+        ->assertDontSee('only signed-in admins')
+        ->assertSee('Pay Rs. '.number_format($booking->total_amount).' by card');
+    $this->post(payUrl($booking), notARobot())->assertOk()->assertSee('SESSION1');
+    expect($this->isAuthenticated())->toBeFalse();
+});
+
 test('the logos the bank asks for are shown where card payment is offered', function () {
     $this->get(route('tickets.show', $this->event))->assertOk()->assertSee('images/payments/boc.png')->assertSee('images/payments/boc-ipg.png');
     $this->get(bookingUrl($this->booking))->assertSee('images/payments/boc.png')->assertDontSee('Test mode');

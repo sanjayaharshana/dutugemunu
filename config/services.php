@@ -46,6 +46,8 @@ return [
         'currency' => env('MASTERCARD_CURRENCY', 'LKR'),
         'merchant_name' => env('MASTERCARD_MERCHANT_NAME'),
         'webhook_secret' => env('MASTERCARD_WEBHOOK_SECRET'),
+        // With the TEST account only signed-in admins can pay, unless this lets every visitor pay for testing.
+        'test_payments_for_everyone' => (bool) env('MASTERCARD_TEST_PAYMENTS_FOR_EVERYONE', false),
     ],
 
     // Google reCAPTCHA v2 ("I'm not a robot" tick box), which the bank requires before its payment page.
