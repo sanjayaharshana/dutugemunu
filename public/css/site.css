@@ -2204,9 +2204,14 @@ body.nav-open .nav-toggle span::after  { transform: translateY(-6px) rotate(-45d
 .tk-email input[aria-invalid="true"] { border-color: #b3261e; box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.12); }
 .tk-confirm__hello .tk-emailed { margin-top: 0.6rem; color: #2f7d4f; font-weight: 600; }
 .ticket__next .tk-test { padding: 0.6rem 0.8rem; border: 1px dashed var(--maroon); border-radius: 6px; color: var(--maroon); font-weight: 600; }
-.pay-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
-.pay-logos p { flex: 1 0 100%; margin: 0; font-size: 0.88rem; color: var(--muted); }
-.pay-logos img { width: auto; height: 54px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.pay-logos { display: grid; gap: 0.5rem; margin: 1rem 0; text-align: center; container-type: inline-size; }
+.pay-logos p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+.pay-logos__row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.pay-logos img {
+    width: auto; height: 40px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff;
+    /* All logos on one line: as tall as fits the box's width (each logo adds 20px of padding, border and gap), at most 46px. */
+    height: min(46px, calc((100cqi - var(--logo-count) * 20px + 6px - 4px) / var(--logo-ratio) + 10px));
+}
 .tk-errors p { margin: 0.4rem 0 0; }
 .tk-checkout { text-align: center; padding: 2.4rem 1.6rem; }
 .tk-checkout [hidden] { display: none; } /* .btn's display would otherwise win */
